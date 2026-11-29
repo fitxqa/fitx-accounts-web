@@ -3244,6 +3244,23 @@ function editPurchase(id, prefill) {
     };
   });
 }
+function purPaper(p) {
+  const s = supById(p.supplierId) || {};
+  const sub = (p.lines || []).reduce((t, l) => t + num(l.qty) * num(l.cost), 0);
+  const body = `<div class="meta"><div class="box"><b class="l">SUPPLIER</b><b>${esc(s.name || '—')}</b>${s.phone ? '<br>' + esc(s.phone) : ''}${s.email ? '<br>' + esc(s.email) : ''}</div>
+    <div class="box"><b class="l">BILL DETAILS</b>No: <b>${esc(p.number)}</b><br>Date: ${dfmt(p.date)}${p.ref ? '<br>Supplier invoice: <b>' + esc(p.ref) + '</b>' : ''}${p.due ? '<br>Due: ' + dfmt(p.due) : ''}<br>Status: ${esc(purStatus(p)[0])}</div></div>
+    <table><thead><tr><th style="width:28px">#</th><th>Item</th><th class="n">Qty</th><th class="n">Cost</th><th class="n">Amount</th></tr></thead><tbody>
+    ${(p.lines || []).map((l, i) => { const it = l.itemId ? itemById(l.itemId) : null; return `<tr><td>${i + 1}</td><td>${esc(l.desc)}${it && it.sku ? `<div class="leq">Part no. ${esc(it.sku)}</div>` : ''}</td><td class="n">${l.qty}</td><td class="n">${fmt(l.cost)}</td><td class="n">${fmt(num(l.qty) * num(l.cost))}</td></tr>`; }).join('')}
+    </tbody></table>
+    <div class="ptot">${num(p.discount) ? `<div><span>Subtotal</span><span>${fmt(sub)}</span></div><div><span>Discount</span><span>− ${fmt(p.discount)}</span></div>` : ''}
+      <div class="g"><span>Total</span><span>${money(purTotal(p))}</span></div>
+      ${purWht(p) ? `<div><span>Withholding tax ${p.whtRate}%</span><span>− ${fmt(purWht(p))}</span></div><div><span>Net payable</span><span>${fmt(purNet(p))}</span></div>` : ''}
+      <div><span>Paid</span><span>${fmt(purPaid(p))}</span></div><div><b>Balance</b><b>${fmt(purBal(p))}</b></div></div>
+    ${(p.payments || []).length ? `<div class="pay"><b>Payments</b><br>${p.payments.map(x => `${dfmt(x.date)} · ${esc(x.method)} · ${money(x.amount)}${x.note ? ' · ' + esc(x.note) : ''}`).join('<br>')}</div>` : ''}
+    ${p.notes ? `<div class="notes">${esc(p.notes)}</div>` : ''}
+    ${p.photo ? `<div style="page-break-before:always;padding-top:6px"><b style="font-size:12px">Supplier bill (attached photo)</b><img src="${p.photo}" alt="Supplier bill" style="display:block;width:100%;max-height:900px;object-fit:contain;margin-top:8px;border:1px solid #e3e3e3"></div>` : ''}`;
+  return reportPaper('Purchase bill', 'فاتورة شراء', p.number + (p.ref ? ' · Ref ' + p.ref : ''), body);
+}
 function viewPurchase(id) {
   const p = purById(id); if (!p) return;
   const s = supById(p.supplierId) || {}; const [st, cls] = purStatus(p);
@@ -3255,6 +3272,12 @@ function viewPurchase(id) {
       <button type="button" class="btn" id="ppEdit">${ICON.edit}Edit</button>
       <button type="button" class="btn danger" id="ppDel">${ICON.trash}Delete</button>
     </div>
+    <div class="btns" style="margin:-4px 0 14px">
+      <button type="button" class="btn" id="ppPdf">${ICON.share}PDF</button>
+      <button type="button" class="btn" id="ppPrint">${ICON.print}Print</button>
+      <button type="button" class="btn" id="ppPhoto">📎 ${p.photo ? 'Change bill photo' : 'Add bill photo'}</button>
+    </div>
+    ${p.photo ? `<button type="button" id="ppPhView" style="display:block;width:100%;border:1px solid var(--line);border-radius:12px;padding:0;background:#000;margin-bottom:14px;cursor:zoom-in;overflow:hidden"><img src="${p.photo}" alt="Supplier bill" style="display:block;width:100%;max-height:220px;object-fit:contain"></button>` : ''}
     <div class="scroll"><table class="tbl"><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Cost</th><th class="n">Amount</th></tr></thead><tbody>
       ${(p.lines || []).map(l => `<tr><td>${esc(l.desc)}${l.itemId ? '' : '<div class="hint">Direct job cost</div>'}</td><td class="n">${l.qty}</td><td class="n">${fmt(l.cost)}</td><td class="n">${fmt(num(l.qty) * num(l.cost))}</td></tr>`).join('')}
     </tbody><tfoot>
@@ -3285,6 +3308,22 @@ function viewPurchase(id) {
       };
     });
     el.querySelector('#ppEdit').onclick = () => { closeSheet(() => editPurchase(id)); };
+    const pname = () => p.number + ' - ' + (s.name || 'Purchase');
+    el.querySelector('#ppPrint').onclick = () => printHTML(purPaper(p), pname());
+    el.querySelector('#ppPdf').onclick = async ev => { ev.currentTarget.disabled = true; try { await sendPdf({html: purPaper(p), name: pname(), subject: 'Purchase bill ' + p.number + ' – ' + S().name, body: 'Purchase bill ' + p.number + (p.ref ? ' (supplier ref ' + p.ref + ')' : '') + '\n\n' + S().name}, 'share'); } finally { ev.currentTarget.disabled = false; } };
+    el.querySelector('#ppPhoto').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const url = URL.createObjectURL(f), img = new Image();
+        img.onload = () => { const m = 1400, k = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+          let q = .72, d = c.toDataURL('image/jpeg', q); while (d.length > 600000 && q > .35) { q -= .1; d = c.toDataURL('image/jpeg', q); }
+          p.photo = d; save(); reopen(); toast('Bill photo saved'); };
+        img.onerror = () => toast('Could not read this photo'); img.src = url; };
+      inp.click();
+    };
+    const pv = el.querySelector('#ppPhView');
+    if (pv) pv.onclick = () => openSheet('Supplier bill · ' + p.number, `<img src="${p.photo}" alt="Supplier bill" style="width:100%;border-radius:10px;background:#000"><div class="btns" style="margin-top:12px"><button type="button" class="btn danger" id="ppPhDel">${ICON.trash}Remove photo</button></div>`, e3 => {
+      e3.querySelector('#ppPhDel').onclick = () => { if (!confirm('Remove the bill photo?')) return; delete p.photo; save(); closeSheet(() => reopen()); };
+    });
     el.querySelector('#ppDel').onclick = () => {
       if (!confirm(`Delete ${p.number}? Its parts will be removed from stock.`)) return;
       db.purchases = db.purchases.filter(x => x.id !== id); save(); closeSheet(); toast('Deleted');
