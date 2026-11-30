@@ -5,7 +5,7 @@
 
    Batch format (all sections optional):
    {"fitx":"import","v":1,"batch":"2026-11-14 daily","note":"…",
-    "customers":[{"name","phone","email","contact","address","invType":"cash|credit","creditDays"}],
+    "customers":[{"name","phone","email","contact","building","street","zone","area" (or "address"),"maps","invType":"cash|credit","creditDays"}],
     "suppliers":[{"name","phone","email","contact","wht"}],
     "items":[{"name","sku","category","unit","price","cost","service":true|false,"descr"}],
     "expenses":[{"date","amount","category","desc","method","account"}],
@@ -39,10 +39,14 @@
     const supRef = n => findSup(n) || newS[low(n)];
     (b.customers || []).forEach(c => {
       if (!c.name) return; const ex = findCust(c.name) || findCust(c.phone);
-      if (ex) { add('Customers', c.name, 'already exists – skipped', null, '', true, () => 0); return; }
+      if (ex) {
+        const fill = {building: c.building, street: c.street, zone: c.zone, area: c.area || c.address, maps: c.maps, phone: c.phone};
+        const miss = Object.keys(fill).filter(k => fill[k] && !ex[k]);
+        if (miss.length) { add('Customers', c.name, 'exists – add ' + miss.join(', '), null, '', false, () => { miss.forEach(k => { ex[k] = String(fill[k]).trim(); }); }); return; }
+        add('Customers', c.name, 'already exists – skipped', null, '', true, () => 0); return; }
       newC[low(c.name)] = {pending: true, name: c.name};
       add('Customers', c.name, [c.phone, c.email].filter(Boolean).join(' · ') || 'new customer', null, '', false, ctx => {
-        const rec = {id: uid(), name: c.name.trim(), phone: c.phone || '', email: c.email || '', contact: c.contact || '', address: c.address || '', invType: c.invType || '', creditDays: c.creditDays || '', imp: ctx.id};
+        const rec = {id: uid(), name: c.name.trim(), phone: c.phone || '', email: c.email || '', contact: c.contact || '', building: c.building || '', street: c.street || '', zone: c.zone || '', area: c.area || c.address || '', maps: c.maps || '', invType: c.invType || '', creditDays: c.creditDays || '', imp: ctx.id};
         db.customers.push(rec); newC[low(c.name)] = rec;
       });
     });
