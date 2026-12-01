@@ -61,11 +61,13 @@
     });
     (b.items || []).forEach(i => {
       if (!i.name) return; const ex = findItem(i.name) || (i.sku && findItem(i.sku));
-      if (ex) { add('Products & services', i.name, 'already exists – skipped', null, '', true, () => 0); return; }
+      if (ex) {
+        if (i.photo && !ex.photo) { add('Products & services', i.name, 'exists – add photo', null, '', false, () => { ex.photo = i.photo; }); return; }
+        add('Products & services', i.name, 'already exists – skipped', null, '', true, () => 0); return; }
       add('Products & services', i.name, [i.service ? 'Service' : 'Part', i.unit, i.category].filter(Boolean).join(' · '), num(i.price) || null, '', false, ctx => {
         const cat = i.category || (i.service ? 'Services' : 'Parts');
         const st = S(); if (!st.stockCats.includes(cat)) st.stockCats.push(cat);
-        const rec = {id: uid(), name: i.name.trim(), sku: i.sku || '', category: cat, cost: r2(i.cost), price: r2(i.price), unit: i.unit || (i.service ? 'job' : 'pcs'), minQty: 0, service: !!i.service, descr: i.descr || '', imp: ctx.id};
+        const rec = {id: uid(), name: i.name.trim(), sku: i.sku || '', category: cat, cost: r2(i.cost), price: r2(i.price), unit: i.unit || (i.service ? 'job' : 'pcs'), minQty: 0, service: !!i.service, descr: i.descr || '', photo: i.photo || '', imp: ctx.id};
         db.items.push(rec); newI[low(i.name)] = rec;
       });
     });

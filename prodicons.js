@@ -164,12 +164,17 @@
     return i.service ? 'wrench' : 'part';
   }
   const svg = (k, size) => `<svg viewBox="0 0 24 24" width="${size || 22}" height="${size || 22}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k][1]}</svg>`;
-  window.prodIco = (i, cls) => { const k = iconKey(i); return `<span class="pico${i && i.service ? ' svc' : ''}${cls ? ' ' + cls : ''}" title="${I[k][0]}">${svg(k)}</span>`; };
+  const ea = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  window.prodIco = (i, cls) => { const k = iconKey(i);
+    if (i && i.photo) return `<span class="pico ph${cls ? ' ' + cls : ''}"><img src="${ea(i.photo)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('ph');this.replaceWith(document.createRange().createContextualFragment(this.parentNode.dataset.s||''))"></span>`.replace('<span class="pico ph', '<span data-s="' + ea(svg(k)) + '" class="pico ph');
+    return `<span class="pico${i && i.service ? ' svc' : ''}${cls ? ' ' + cls : ''}" title="${I[k][0]}">${svg(k)}</span>`; };
 
   const css = document.createElement('style');
   css.textContent = `
     .pico{flex:0 0 40px;width:40px;height:40px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:var(--orange-l);color:var(--orange-d);margin-right:2px}
     .pico.svc{background:#e8f0fb;color:#2f6db5}
+    .pico.ph{background:#fff;border:1px solid var(--line);overflow:hidden;padding:0}.pico.ph img{width:100%;height:100%;object-fit:contain;display:block}
+    .iph{display:flex;gap:10px;align-items:center;margin:2px 0 6px}.iph-v{flex:0 0 76px;height:76px;border:1px solid var(--line2);border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:11px}.iph-v img{width:100%;height:100%;object-fit:contain}.iph-b{display:flex;flex-direction:column;gap:6px;flex:1}.iph-b .btn{min-height:38px}
     .pico.big{flex-basis:56px;width:56px;height:56px;border-radius:15px}
     .pico.big svg{width:32px;height:32px}
     @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pico.svc{background:#1d2b3d;color:#8ab8ef}}

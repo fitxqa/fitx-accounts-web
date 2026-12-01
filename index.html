@@ -2852,6 +2852,7 @@ function editItem(id, after, prefill) {
         <label class="f"><span>Part code / SKU</span><input class="in" name="sku" value="${esc(i.sku)}"></label>
         <label class="f"><span>Category</span><select class="in" name="category" id="iCat">${catOptions(S().stockCats, i.category)}</select></label>
       </div>
+      <div class="f"><span>Photo</span><input type="hidden" name="photo" value="${esc(i.photo || '')}"><div class="iph"><div class="iph-v" id="iPhV"></div><div class="iph-b"><button type="button" class="btn" id="iPhAdd">📷 Add photo</button><button type="button" class="btn danger" id="iPhDel">Remove</button></div></div></div>
       <div class="f"><span>Symbol</span><input type="hidden" name="icon" value="${esc(i.icon || '')}"><div id="iIco"></div></div>
       <label class="f"><span>Description (optional – copied into invoice / quote lines)</span><textarea class="in" name="descr" rows="2" placeholder="e.g. Includes removal of old belt, fitting, alignment and test run">${esc(i.descr || '')}</textarea></label>
       <div class="row3">
@@ -2868,6 +2869,17 @@ function editItem(id, after, prefill) {
     bindCatSelect(el.querySelector('#iCat'), 'stockCats');
     let service = !!i.service;
     if (window.FitxIco) setTimeout(() => FitxIco.picker(el, i));
+    const phIn = el.querySelector('[name=photo]'), phV = el.querySelector('#iPhV');
+    const phDraw = () => { phV.innerHTML = phIn.value ? `<img src="${esc(phIn.value)}" alt="">` : '<span>No photo</span>'; el.querySelector('#iPhAdd').textContent = phIn.value ? '📷 Change photo' : '📷 Add photo'; el.querySelector('#iPhDel').classList.toggle('hidden', !phIn.value); };
+    phDraw();
+    el.querySelector('#iPhDel').onclick = () => { phIn.value = ''; phDraw(); };
+    el.querySelector('#iPhAdd').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = () => { const fl = inp.files && inp.files[0]; if (!fl) return; const u = URL.createObjectURL(fl), im = new Image();
+        im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); phIn.value = c.toDataURL('image/jpeg', .7); phDraw(); };
+        im.onerror = () => toast('Could not read this photo'); im.src = u; };
+      inp.click();
+    };
     const setKind = () => {
       el.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', (b.dataset.k === 'service') === service));
       el.querySelectorAll('.stockOnly').forEach(x => x.classList.toggle('hidden', service));
@@ -2880,7 +2892,7 @@ function editItem(id, after, prefill) {
     el.querySelector('#iForm').onsubmit = e => {
       e.preventDefault(); const f = formData(e.target);
       if (f.category === NEWCAT) f.category = '';
-      const data = {name: f.name.trim(), sku: f.sku.trim(), descr: (f.descr || '').trim(), category: f.category.trim(), cost: r2(f.cost), price: r2(f.price), unit: f.unit.trim() || (service ? 'job' : 'pcs'), minQty: service ? 0 : num(f.minQty), service, icon: f.icon || ''};
+      const data = {name: f.name.trim(), sku: f.sku.trim(), descr: (f.descr || '').trim(), category: f.category.trim(), cost: r2(f.cost), price: r2(f.price), unit: f.unit.trim() || (service ? 'job' : 'pcs'), minQty: service ? 0 : num(f.minQty), service, icon: f.icon || '', photo: f.photo || ''};
       let saved;
       if (id) { Object.assign(i, data); saved = i; }
       else {
