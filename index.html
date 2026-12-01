@@ -512,6 +512,11 @@ textarea.in{min-height:80px;resize:vertical}
 .paper .pstl span{font-weight:400;color:#666}
 .paper .terms{margin-top:14px;border-top:1px solid #e3e3e3;padding-top:10px;font-size:10.5px;color:#444;line-height:1.55;page-break-inside:avoid}
 .paper .terms div{white-space:pre-wrap;margin-top:4px}
+.paper .dph{margin-top:16px}.paper .dph a{display:flex;gap:12px;align-items:center;border:1.5px solid #ff6a00;border-radius:10px;padding:10px 14px;text-decoration:none;color:#111;background:#fff8f2;break-inside:avoid}
+.paper .dph-i{font-size:24px}.paper .dph b{display:block;font-size:13px}.paper .dph small{display:block;font-size:11px;color:#555}.paper .dph u{display:block;font-size:11px;color:#d35400;word-break:break-all}
+.lphw{margin:6px 0 2px}.lphs{display:flex;gap:6px;margin-top:6px}.lphs span{position:relative;width:58px;height:58px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.lphs img{width:100%;height:100%;object-fit:cover}.lphx{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:20px;padding:0;cursor:pointer}
+.paper a.lph{display:inline-block;margin-left:6px;text-decoration:none;font-size:12px;line-height:1;padding:2px 5px;border:1px solid #ff6a00;border-radius:5px;color:#ff6a00;background:#fff8f2;vertical-align:1px;white-space:nowrap}
+.dphs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.dphs button{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:10px;overflow:hidden;padding:0;background:#fff;cursor:pointer}.dphs img{width:100%;height:100%;object-fit:cover;display:block}.dphs small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper .pf{margin-top:22px;border-top:2px solid #000;padding-top:8px;text-align:center;font-size:11px;color:#555}
 .paper .stamp{display:inline-block;border:2px solid;border-radius:6px;padding:2px 10px;font-weight:800;letter-spacing:.08em;font-size:13px}
 .paper .logoimg{max-height:56px;max-width:180px}
@@ -1712,6 +1717,7 @@ function editDoc(type, id, fromDoc) {
           <label style="display:block;margin-top:8px"><span class="hint">${l.sell ? 'Details (optional)' : 'Condition / problem (optional)'}</span><input class="in lnote" value="${esc(l.note || '')}" placeholder="${l.sell ? 'e.g. New, 1 year warranty, delivery & installation included' : 'e.g. Belt slipping, display not working'}"></label>
           <div class="hint" style="margin-top:8px">${l.sell ? 'This equipment is sold at the price above.' : 'Maintenance: no price on this line. Add what needs to be done for this machine below.'}</div>
           ${l.sell ? '' : `<div class="btns" style="margin-top:10px"><button type="button" class="btn pri laddrep" data-k="service">+ Service / labour</button><button type="button" class="btn laddrep" data-k="part">+ Spare part</button></div>`}
+          ${linePhBox(l)}
           <div class="lwarn" hidden></div>
         </div>`;
         const subs = []; for (let j = i + 1; j < draft.lines.length && draft.lines[j].sub; j++) subs.push(subRow(draft.lines[j], j));
@@ -1790,6 +1796,14 @@ function editDoc(type, id, fromDoc) {
     linesEl.addEventListener('click', e => {
       const sh = e.target.closest('.lshow');
       if (sh) { const box = sh.closest('.line').querySelector('.' + sh.dataset.s); if (box) { box.hidden = false; sh.hidden = true; const f = box.querySelector('input,textarea'); if (f) f.focus(); } return; }
+      const pb = e.target.closest('.lphb');
+      if (pb) { const l = draft.lines[+pb.closest('[data-i]').dataset.i]; if ((l.ph || []).length >= 3) { toast('Up to 3 photos per line'); return; }
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+        inp.onchange = () => { const fs = [...inp.files].slice(0, 3 - (l.ph || []).length); let left = fs.length; if (!left) return;
+          fs.forEach(f => shrinkPhoto(f, 1100, src => { if (src) (l.ph = l.ph || []).push(src); if (--left === 0) drawLines(); })); };
+        inp.click(); return; }
+      const px = e.target.closest('.lphx');
+      if (px) { const l = draft.lines[+px.closest('[data-i]').dataset.i]; l.ph.splice(+px.dataset.k, 1); drawLines(); return; }
       const rb = e.target.closest('.lroom');
       if (rb) { const l = draft.lines[+rb.closest('[data-i]').dataset.i]; roomSize(l, () => drawLines()); return; }
       const sp = e.target.closest('.spick');
@@ -1889,6 +1903,7 @@ function editDoc(type, id, fromDoc) {
         const b = (l.brand || '').trim(), m = (l.model || '').trim(), sn = (l.sn || '').trim().toUpperCase();
         if (b) out.brand = b; if (m) out.model = m; if (sn) out.sn = sn;
         ['cond', 'find', 'done', 'rem', 'note'].forEach(k => { const v = (l[k] || '').trim(); if (v) out[k] = v; });
+        if (kind === 'equip' && l.ph && l.ph.length) out.ph = l.ph.slice(0, 3);
         return out;
       });
       if (draft.lines[0]) delete draft.lines[0].sub;
@@ -1933,6 +1948,7 @@ async function htmlToPdf(html, opt) {
     const cuts = new Set([H]);
     paper.querySelectorAll(':scope > *, tr, .rsig, .ptot, .pstamp, .terms div, .rblk').forEach(el => { const r = el.getBoundingClientRect(); cuts.add(Math.round(r.bottom - top0)); cuts.add(Math.round(r.top - top0)); });
     const cutList = Array.from(cuts).sort((a, b) => a - b);
+    const links = Array.from(paper.querySelectorAll('[data-pdflink]')).map(el => { const r = el.getBoundingClientRect(), l0 = paper.getBoundingClientRect().left; return {x: r.left - l0, y0: r.top - top0, y1: r.bottom - top0, w: r.width, url: el.dataset.pdflink}; });
     const scale = 2;
     const canvas = await html2canvas(paper, {scale, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 900});
     const pdf = new jspdf.jsPDF({unit: 'pt', format: 'a4', compress: true});
@@ -1950,6 +1966,7 @@ async function htmlToPdf(html, opt) {
       if (page) pdf.addPage();
       const jpg = slice.toDataURL("image/jpeg", 0.85);
       pdf.addImage(jpg, 'JPEG', 0, topM * k, pw, (end - start) * k);
+      links.forEach(L => { if (L.y0 >= start - 1 && L.y1 <= end + 1) try { pdf.link(L.x * k, (topM + L.y0 - start) * k, L.w * k, (L.y1 - L.y0) * k, {url: L.url}); } catch (e) {} });
       if (opt && opt.pages) pages.push({src: jpg, top: topM * k / ph, h: (end - start) * k / ph});
       start = end; page++;
     }
@@ -2047,7 +2064,8 @@ function defTech() { const u = window.FitxCloud && FitxCloud.user; return (u && 
 const repNo = (d, kind) => String(d.number || '').replace(/^[A-Za-z]+/, kind === 'insp' ? 'INS' : 'WCR');
 const condColor = c => /^Good/.test(c) ? '#1a9e5f' : /Needs|Worn/.test(c) ? '#e07000' : c ? '#d62828' : '#888';
 const doneColor = c => c === 'Completed' ? '#1a9e5f' : c === 'Partly done' ? '#e07000' : c === 'Pending' ? '#d62828' : '#888';
-function reportHTML(d, kind) {
+function reportHTML(d, kind) { return withPhotos(reportHTML0(d, kind), d, kind === 'insp' ? 'Inspection photos' : 'Photos'); }
+function reportHTML0(d, kind) {
   const s = S(); const c = docParty(d);
   const ins = kind === 'insp'; const R = (ins ? d.insp : d.wcr) || {};
   const title = ins ? 'INSPECTION REPORT' : 'WORK COMPLETION REPORT', ar = ins ? 'تقرير الفحص' : 'تقرير إنجاز العمل';
@@ -2060,13 +2078,13 @@ function reportHTML(d, kind) {
   const noteHTML = l => l.note ? `<div class="lnote">${esc(l.note)}</div>` : '';
   let table;
   if (ins) {
-    const rows = (eqLines.length ? eqLines : lines).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}${noteHTML(l)}</td><td>${eqCell(l) || '—'}</td><td><b style="color:${condColor(l.cond)}">${esc(l.cond || '—')}</b>${l.find ? `<div class="leq" style="color:#333">${esc(l.find)}</div>` : ''}</td></tr>`).join('');
+    const rows = (eqLines.length ? eqLines : lines).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}${lph(d, l)}${noteHTML(l)}</td><td>${eqCell(l) || '—'}</td><td><b style="color:${condColor(l.cond)}">${esc(l.cond || '—')}</b>${l.find ? `<div class="leq" style="color:#333">${esc(l.find)}</div>` : ''}</td></tr>`).join('');
     table = `<h3>Equipment inspected</h3><table><thead><tr><th>#</th><th>Equipment / item</th><th>Brand · Model · SN</th><th>Condition &amp; findings</th></tr></thead><tbody>${rows}</tbody></table>
-      <h3>Recommended work</h3><table><thead><tr><th>#</th><th>Work / part</th><th class="n">Qty</th></tr></thead><tbody>${lines.map((l, i) => `<tr${l.sub && i ? ' class="sub"' : ''}><td>${lineNos(lines)[i]}</td><td>${esc(l.desc)}</td><td class="n">${l.qty}</td></tr>`).join('')}</tbody></table>
+      <h3>Recommended work</h3><table><thead><tr><th>#</th><th>Work / part</th><th class="n">Qty</th></tr></thead><tbody>${lines.map((l, i) => `<tr${l.sub && i ? ' class="sub"' : ''}><td>${lineNos(lines)[i]}</td><td>${esc(l.desc)}${lph(d, l)}</td><td class="n">${l.qty}</td></tr>`).join('')}</tbody></table>
       <p class="hint" style="color:#555;margin:-6px 0 10px">Prices: see Quotation <b>${esc(d.number)}</b>.</p>`;
   } else {
     const nos = lineNos(lines);
-    const rows = lines.map((l, i) => `<tr${l.sub && i ? ' class="sub"' : ''}><td>${nos[i]}</td><td>${esc(l.desc)}${noteHTML(l)}${l.find || l.cond ? `<div class="leq">Found: ${esc([l.cond, l.find].filter(Boolean).join(' – '))}</div>` : ''}</td><td>${eqCell(l) || '—'}</td><td><b style="color:${doneColor(l.done || 'Completed')}">${esc(l.done || 'Completed')}</b>${l.rem ? `<div class="leq" style="color:#333">${esc(l.rem)}</div>` : ''}</td></tr>`).join('');
+    const rows = lines.map((l, i) => `<tr${l.sub && i ? ' class="sub"' : ''}><td>${nos[i]}</td><td>${esc(l.desc)}${lph(d, l)}${noteHTML(l)}${l.find || l.cond ? `<div class="leq">Found: ${esc([l.cond, l.find].filter(Boolean).join(' – '))}</div>` : ''}</td><td>${eqCell(l) || '—'}</td><td><b style="color:${doneColor(l.done || 'Completed')}">${esc(l.done || 'Completed')}</b>${l.rem ? `<div class="leq" style="color:#333">${esc(l.rem)}</div>` : ''}</td></tr>`).join('');
     table = `<h3>Work carried out</h3><table><thead><tr><th>#</th><th>Work done / part fitted</th><th>Brand · Model · SN</th><th>Status &amp; remarks</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   const all = lines.length, done = lines.filter(l => (l.done || 'Completed') === 'Completed').length;
@@ -2140,7 +2158,36 @@ function qarWords(v) {
 // the customer shown on a document; home-visit jobs keep the person's own name / mobile / address on the document (d.walkin)
 // while the invoice itself is booked to the one "Home visit customers" account
 function docParty(d) { const c = custById(d.customerId) || {}; return d.walkin ? Object.assign({}, c, d.walkin, {name: d.walkin.name || d.walkin.phone || c.name}) : c; }
-function docHTML(d, layout) {
+const PHOTO_URL = 'https://fitxqa.github.io/fitx-accounts-web/photos.html#';
+const allPhotos = d => { const nos = lineNos(d.lines || []), out = []; (d.lines || []).forEach((l, i) => lineKind(l) === 'equip' && (l.ph || []).forEach(src => out.push({src, cap: nos[i] + ' · ' + (l.desc || ''), li: i}))); return out.concat(d.photos || []); };
+const phSig = d => allPhotos(d).map(p => p.src.length + ':' + (p.cap || '')).join('|');
+const lph = (d, l) => { if (lineKind(l) !== 'equip' || !(l.ph || []).length || !docPhotosOn(d)) return ''; const k = allPhotos(d).findIndex(p => p.src === l.ph[0]); return k < 0 ? '' : `<a class="lph" href="${docPhotoUrl(d)}/${k}" data-pdflink="${docPhotoUrl(d)}/${k}" target="_blank" rel="noopener">📷 ${l.ph.length > 1 ? l.ph.length : 'Photo'}</a>`; };
+const docPhotosOn = d => allPhotos(d).length && d.photosPdf !== false && d.phTok && d.phUp === phSig(d);
+const docPhotoUrl = d => PHOTO_URL + d.phTok;
+const docPhotosHTML = (d, title) => docPhotosOn(d) ? `<div class="dph"><a href="${docPhotoUrl(d)}" data-pdflink="${docPhotoUrl(d)}" target="_blank" rel="noopener"><span class="dph-i">📷</span><span><b>${title || 'Supporting photos'} (${allPhotos(d).length})</b><small>Click to view the photos enlarged</small><u>${docPhotoUrl(d).replace('https://', '')}</u></span></a></div>` : '';
+const withPhotos = (html, d, title) => { const add = docPhotosHTML(d, title); if (!add) return html; const k = html.lastIndexOf('<div class="pf"'); if (k > 0) return html.slice(0, k) + add + html.slice(k); const e = html.lastIndexOf('</div>'); return html.slice(0, e) + add + html.slice(e); };
+// upload the photos to the public link: track/{tok} = index (no prices), track/{tok}_{i} = one photo each
+function pushDocPhotos(d) {
+  const ph = allPhotos(d);
+  if (!ph.length || !(window.FitxCloud && FitxCloud._fs && FitxCloud.cid && FitxCloud.user)) return Promise.resolve(false);
+  if (!d.phTok) { d.phTok = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); save(); }
+  const sig = phSig(d); if (d.phUp === sig) return Promise.resolve(true);
+  const col = FitxCloud._fs.collection('track'), cid = FitxCloud.cid, c = docParty(d), s = S(), old = d.phN || 0;
+  const jobs = ph.map((p, i) => col.doc(d.phTok + '_' + i).set({cid, kind: 'photo', src: p.src, cap: p.cap || '', i}));
+  for (let i = ph.length; i < old; i++) jobs.push(col.doc(d.phTok + '_' + i).delete().catch(() => 0));
+  return Promise.all(jobs).then(() => col.doc(d.phTok).set({cid, kind: 'photos', n: ph.length, caps: ph.map(p => p.cap || ''), ref: (d.type === 'INV' ? 'Invoice ' : 'Quotation ') + d.number, cust: c.name || '', co: {name: s.name || '', phone: s.phone || '', web: s.web || ''}, updated: Date.now()}))
+    .then(() => { d.phUp = sig; d.phN = ph.length; save(); return true; })
+    .catch(e => { console.warn('photos', e && e.message); return false; });
+}
+const linePhBox = l => `<div class="lphw"><button type="button" class="lnk lphb">📷 ${(l.ph || []).length ? 'Photos (' + l.ph.length + ')' : 'Add photo'}</button>${(l.ph || []).length ? `<div class="lphs">${l.ph.map((src, k) => `<span><img src="${src}" alt=""><button type="button" class="lphx" data-k="${k}" aria-label="Remove photo">✕</button></span>`).join('')}</div>` : ''}</div>`;
+function shrinkPhoto(file, max, cb) {
+  const u = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    let q = .7, out = c.toDataURL('image/jpeg', q); while (out.length > 160000 && q > .35) { q -= .08; out = c.toDataURL('image/jpeg', q); } cb(out); };
+  im.onerror = () => { URL.revokeObjectURL(u); cb(null); }; im.src = u;
+}
+function docHTML(d, layout) { return withPhotos(docHTML0(d, layout), d); }
+function docHTML0(d, layout) {
   const s = S(); const c = docParty(d);
   const isInv = d.type === 'INV';
   const lay = layout || docLayout(d);
@@ -2158,8 +2205,8 @@ function docHTML(d, layout) {
   const custLines = `<b>${esc(c.name || '')}</b>${c.contact ? '<br>Attn: ' + esc(c.contact) : ''}${addrText(c) ? '<br>' + esc(addrText(c)) : ''}${c.phone ? '<br>Tel: ' + esc(c.phone) : ''}${c.email ? '<br>' + esc(c.email) : ''}`;
   const detLines = `${d._so ? 'Order' : d._pro ? 'Proforma' : isInv ? 'Invoice' : 'Quotation'} No: <b>${esc(d.number)}</b><br>Date: ${dfmt(d.date)}<br>${dueTxt}${d.fromQuote ? '<br>Ref quote: ' + esc(d.fromQuote) : ''}${d.jobType ? '<br>Service: ' + esc(d.jobType) : ''}${d.subject ? '<br>Re: ' + esc(d.subject) : ''}`;
   const nos = lineNos(d.lines);
-  const rows = (d.lines || []).map((l, i) => { if (l.kind === 'equip') return `<tr class="eqrow"><td>${nos[i]}</td><td><b>${esc(l.desc || 'Equipment')}</b>${lineEq(l) ? `<span class="leq" style="display:inline;margin-left:8px">${esc(eqText(l))}</span>` : ''}${l.note ? `<div class="lnote">${esc(l.note)}</div>` : ''}</td><td class="n">${num(l.qty) || ''}</td><td class="n">${l.sell ? fmt(l.price) : ''}</td><td class="n">${l.sell ? fmt(num(l.qty) * num(l.price)) : ''}</td></tr>`;
-    const sub = nos[i].includes('.'), free = sub && !num(l.price); return `<tr${sub ? ' class="sub"' : ''}><td>${nos[i]}</td><td>${esc(l.desc)}${lineEq(l) ? `<div class="leq">${esc(eqText(l))}</div>` : ''}${l.note ? `<div class="lnote">${esc(l.note)}</div>` : ''}${window.dimsHTML ? dimsHTML(l) : ''}</td><td class="n">${l.qty}${window.unitSfx ? unitSfx(l) : ''}</td><td class="n">${free ? '' : fmt(l.price)}</td><td class="n">${free ? '' : fmt(num(l.qty) * num(l.price))}</td></tr>`; }).join('');
+  const rows = (d.lines || []).map((l, i) => { if (l.kind === 'equip') return `<tr class="eqrow"><td>${nos[i]}</td><td><b>${esc(l.desc || 'Equipment')}${lph(d, l)}</b>${lineEq(l) ? `<span class="leq" style="display:inline;margin-left:8px">${esc(eqText(l))}</span>` : ''}${l.note ? `<div class="lnote">${esc(l.note)}</div>` : ''}</td><td class="n">${num(l.qty) || ''}</td><td class="n">${l.sell ? fmt(l.price) : ''}</td><td class="n">${l.sell ? fmt(num(l.qty) * num(l.price)) : ''}</td></tr>`;
+    const sub = nos[i].includes('.'), free = sub && !num(l.price); return `<tr${sub ? ' class="sub"' : ''}><td>${nos[i]}</td><td>${esc(l.desc)}${lph(d, l)}${lineEq(l) ? `<div class="leq">${esc(eqText(l))}</div>` : ''}${l.note ? `<div class="lnote">${esc(l.note)}</div>` : ''}${window.dimsHTML ? dimsHTML(l) : ''}</td><td class="n">${l.qty}${window.unitSfx ? unitSfx(l) : ''}</td><td class="n">${free ? '' : fmt(l.price)}</td><td class="n">${free ? '' : fmt(num(l.qty) * num(l.price))}</td></tr>`; }).join('');
   const oldEq = (d.equipment || []).filter(e => e.brand || e.model || e.sn || e.name);
   const eqTable = oldEq.length ? `<table class="eqt"><thead><tr><th>#</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th></tr></thead><tbody>${oldEq.map((e, k) => `<tr><td>${k + 1}</td><td>${esc(e.name || '')}</td><td>${esc(e.brand || '')}</td><td>${esc(e.model || '')}</td><td style="white-space:nowrap"><b>${esc(e.sn || '')}</b></td></tr>`).join('')}</tbody></table>` : '';
   const table = `${eqTable}<table><thead><tr><th>#</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -2227,9 +2274,9 @@ function docHTML(d, layout) {
     let lab = 0, prt = 0, eqs = 0; L.forEach(l => { const v = num(l.qty) * num(l.price); if (l.kind === 'equip') eqs += l.sell ? v : 0; else if (lineKind(l) === 'part') prt += v; else lab += v; });
     const tag = l => l.kind === 'equip' ? '' : lineKind(l) === 'part' ? '<span class="xtag p">PART</span>' : '<span class="xtag l">LABOUR</span>';
     const prow = L.map((l, i) => {
-      if (l.kind === 'equip') return `<tr class="xm"><td><span class="xb">${nos[i]}</span></td><td colspan="${l.sell ? 1 : 3}"><b class="xmn">${esc(l.desc || 'Equipment')}</b>${lineEq(l) ? `<span class="xms">${esc(eqText(l))}</span>` : ''}${!l.sell && num(l.qty) ? `<span class="xms" style="margin-left:6px">· Qty ${num(l.qty)}</span>` : ''}</td>${l.sell ? `<td class="n">${num(l.qty)}</td><td class="n">${fmt(l.price)}</td>` : ''}<td class="n xmt">${l.sell ? `<b style="margin:0">${fmt(num(l.qty) * num(l.price))}</b>` : `Machine<b>${fmt(mtot[i])}</b>`}</td></tr>${l.note ? `<tr class="xnote"><td></td><td colspan="4">${esc(l.note)}</td></tr>` : ''}`;
+      if (l.kind === 'equip') return `<tr class="xm"><td><span class="xb">${nos[i]}</span></td><td colspan="${l.sell ? 1 : 3}"><b class="xmn">${esc(l.desc || 'Equipment')}${lph(d, l)}</b>${lineEq(l) ? `<span class="xms">${esc(eqText(l))}</span>` : ''}${!l.sell && num(l.qty) ? `<span class="xms" style="margin-left:6px">· Qty ${num(l.qty)}</span>` : ''}</td>${l.sell ? `<td class="n">${num(l.qty)}</td><td class="n">${fmt(l.price)}</td>` : ''}<td class="n xmt">${l.sell ? `<b style="margin:0">${fmt(num(l.qty) * num(l.price))}</b>` : `Machine<b>${fmt(mtot[i])}</b>`}</td></tr>${l.note ? `<tr class="xnote"><td></td><td colspan="4">${esc(l.note)}</td></tr>` : ''}`;
       const sub = !!l.sub && i > 0, free = sub && !num(l.price);
-      return `<tr${sub ? ' class="xs"' : ''}><td class="xno">${nos[i]}</td><td class="xd">${tag(l)}${esc(l.desc)}${lineEq(l) ? `<small>${esc(eqText(l))}</small>` : ''}${l.note ? `<small>${esc(l.note)}</small>` : ''}${window.dimsHTML ? dimsHTML(l) : ''}</td><td class="n">${l.qty}${window.unitSfx ? unitSfx(l) : ''}</td><td class="n">${free || !num(l.price) ? '' : fmt(l.price)}</td><td class="n">${free ? '' : !num(l.price) ? '<span class="xfree">FREE</span>' : fmt(num(l.qty) * num(l.price))}</td></tr>`;
+      return `<tr${sub ? ' class="xs"' : ''}><td class="xno">${nos[i]}</td><td class="xd">${tag(l)}${esc(l.desc)}${lph(d, l)}${lineEq(l) ? `<small>${esc(eqText(l))}</small>` : ''}${l.note ? `<small>${esc(l.note)}</small>` : ''}${window.dimsHTML ? dimsHTML(l) : ''}</td><td class="n">${l.qty}${window.unitSfx ? unitSfx(l) : ''}</td><td class="n">${free || !num(l.price) ? '' : fmt(l.price)}</td><td class="n">${free ? '' : !num(l.price) ? '<span class="xfree">FREE</span>' : fmt(num(l.qty) * num(l.price))}</td></tr>`;
     }).join('');
     const ptable = `${eqTable}<table class="xitems"><thead><tr><th style="width:44px">#</th><th>Description</th><th class="n" style="width:56px">Qty</th><th class="n" style="width:86px">Unit price</th><th class="n" style="width:96px">Amount</th></tr></thead><tbody>${prow}</tbody></table>`;
     const terms2 = d.creditDays && creditInv ? `Credit · ${num(d.creditDays)} days` : cashInv ? (/^cash$/i.test(cashMethod || '') ? 'Cash' : 'Cash · ' + esc(cashMethod)) : '';
@@ -2320,6 +2367,7 @@ function waDoc(d) {
     if (docPaid(d)) m += `\nPaid: ${money(docPaid(d))}\n*Balance: ${money(docBal(d))}*`;
     m += `\nDue: ${dfmt(d.due)}\n\n${s.payNote}`;
   } else m += `\nValid until: ${dfmt(d.due)}`;
+  if (docPhotosOn(d)) m += `\n\n📷 Photos: ${docPhotoUrl(d)}`;
   m += `\n\nThank you,\n${s.name}\n📞 ${s.phone} | ${s.web}`;
   const n = waNumber(c.phone);
   openLink((n ? `https://wa.me/${n}` : 'https://wa.me/') + '?text=' + encodeURIComponent(m));
@@ -2340,7 +2388,12 @@ function viewDoc(id) {
   actions.push(`<button type="button" class="btn danger" id="aDel">${ICON.trash}Delete</button>`);
   const pays = isInv && (d.payments || []).length ? `<div class="sec"><h2>Payments</h2></div><div class="list">${d.payments.map((p, i) => `<div class="item"><div class="main"><div class="t">${money(p.amount)}</div><div class="s">${dfmt(p.date)} · ${esc(p.method)}${p.note ? ' · ' + esc(p.note) : ''}</div></div><button type="button" class="btn danger" data-delpay="${i}" aria-label="Delete payment">${ICON.trash}</button></div>`).join('')}</div>` : '';
   const layBtns = LAYOUTS.map(([k, n]) => `<button type="button" data-lay="${k}" class="${docLayout(d) === k ? 'on' : ''}" aria-pressed="${docLayout(d) === k}"><span class="thumb" aria-hidden="true">${layThumb(k)}</span>${n}</button>`).join('');
-  openSheet(d.number, `${shareBtns('a')}<div class="btns" style="margin-bottom:14px">${actions.join('')}</div>${pays}<div class="sec"><h2>Design</h2><span class="hint">Tap to change this ${isInv ? 'invoice' : 'quote'}</span></div><div class="layseg" id="laySeg">${layBtns}</div><div class="sec"><h2>Preview</h2></div><div id="docPrev">${docHTML(d)}</div>`, el => {
+  const ph = d.photos || [], wo = d.woId && (db.workorders || []).find(w => w.id === d.woId), woPh = wo ? (wo.photos || []).filter(x => !ph.some(p => p.src === x)) : [];
+  const phSec = `<div class="sec"><h2>📷 Supporting photos</h2><span class="hint">${ph.length ? ph.length + ' of 8' : 'sent as a link'}</span></div>
+    ${ph.length ? `<div class="dphs">${ph.map((p, i) => `<button type="button" data-ph="${i}" aria-label="Photo ${i + 1}"><img src="${p.src}" alt=""><small>${i + 1}${p.cap ? ' · ' + esc(p.cap) : ''}</small></button>`).join('')}</div>` : ''}
+    <div class="btns" style="margin-bottom:6px">${ph.length < 8 ? `<button type="button" class="btn" id="aPhAdd">＋ Add photos</button>` : ''}${woPh.length && ph.length < 8 ? `<button type="button" class="btn" id="aPhWo">From ${esc(wo.number)} (${woPh.length})</button>` : ''}</div>
+    ${allPhotos(d).length ? `<label class="check" style="display:flex;gap:8px;align-items:center;margin:2px 0 4px;font-size:14px"><input type="checkbox" id="aPhOn" ${d.photosPdf !== false ? 'checked' : ''}> Put a photo link on the PDF</label><p class="hint" id="aPhSt" style="margin:0 0 14px">${d.phUp === phSig(d) ? '✓ Link ready – the customer taps it to see the photos enlarged' : 'Uploading photos for the link…'}</p>` : '<div style="height:8px"></div>'}`;
+  openSheet(d.number, `${shareBtns('a')}<div class="btns" style="margin-bottom:14px">${actions.join('')}</div>${phSec}${pays}<div class="sec"><h2>Design</h2><span class="hint">Tap to change this ${isInv ? 'invoice' : 'quote'}</span></div><div class="layseg" id="laySeg">${layBtns}</div><div class="sec"><h2>Preview</h2></div><div id="docPrev">${docHTML(d)}</div>`, el => {
     el.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => {
       d.layout = b.dataset.lay; save();
       el.querySelectorAll('[data-lay]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
@@ -2349,6 +2402,24 @@ function viewDoc(id) {
     });
     const reopen = () => reopenWith(() => viewDoc(id));
     bindShare(el, 'a', () => docPdfOpts(d), () => printDoc(d));
+    if (allPhotos(d).length && d.phUp !== phSig(d)) pushDocPhotos(d).then(ok => { const st = el.querySelector('#aPhSt'); if (!st) return; st.textContent = ok ? '✓ Link ready – the customer taps it to see the photos enlarged' : 'Photo link needs the cloud – sign in under Menu → Cloud sync (photos stay in the app)'; const pv = el.querySelector('#docPrev'); if (pv && ok) pv.innerHTML = docHTML(d); });
+    const phAdd = el.querySelector('#aPhAdd');
+    if (phAdd) phAdd.onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+      inp.onchange = () => { const fs = [...inp.files].slice(0, 8 - (d.photos || []).length); if (!fs.length) return; let left = fs.length; toast('Adding ' + left + ' photo' + (left > 1 ? 's' : '') + '…');
+        fs.forEach(f => shrinkPhoto(f, 1100, src => { if (src) (d.photos = d.photos || []).push({src, cap: ''}); if (--left === 0) { save(); reopen(); toast('Photos added – tap a photo to add a caption'); } })); };
+      inp.click(); };
+    const phWo = el.querySelector('#aPhWo');
+    if (phWo) phWo.onclick = () => { const w = (db.workorders || []).find(x => x.id === d.woId); d.photos = d.photos || []; (w.photos || []).forEach(x => { if (d.photos.length < 8 && !d.photos.some(p => p.src === x)) d.photos.push({src: x, cap: ''}); }); save(); reopen(); toast('Photos added from ' + w.number); };
+    const phOn = el.querySelector('#aPhOn');
+    if (phOn) phOn.onchange = () => { d.photosPdf = phOn.checked; save(); el.querySelector('#docPrev').innerHTML = docHTML(d); };
+    el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { const i = +b.dataset.ph, p = d.photos[i];
+      openSheet('Photo ' + (i + 1), `<img src="${p.src}" alt="" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#000">
+        <label class="f" style="margin-top:12px"><span>Caption (shown under the photo)</span><input class="in" id="phCap" value="${esc(p.cap || '')}" placeholder="e.g. Worn running belt, broken pulley"></label>
+        <div class="btns"><button type="button" class="btn pri" id="phSave">Save</button>${i > 0 ? '<button type="button" class="btn" id="phUp">◀ Move left</button>' : ''}<button type="button" class="btn danger" id="phDel">${ICON.trash}Remove</button></div>`, e2 => {
+        e2.querySelector('#phSave').onclick = () => { p.cap = e2.querySelector('#phCap').value.trim(); save(); closeSheet(reopen); };
+        const up = e2.querySelector('#phUp'); if (up) up.onclick = () => { d.photos.splice(i, 1); d.photos.splice(i - 1, 0, p); save(); closeSheet(reopen); };
+        e2.querySelector('#phDel').onclick = () => { if (!confirm('Remove this photo?')) return; d.photos.splice(i, 1); save(); closeSheet(reopen); };
+      }); });
     el.querySelector('#aEdit').onclick = () => { closeSheet(() => editDoc(d.type, d.id)); };
     el.querySelector('#aRep').onclick = () => {
       const R = isInv ? d.wcr : d.insp;

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Supporting photos</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#f3f4f6;--card:#fff;--ink:#16181d;--muted:#6b7079;--line:#e6e8ec;--orange:#ff6a00}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{background:#000;color:#fff;padding:18px max(16px,env(safe-area-inset-left)) 16px}
+  .logo{font-weight:900;font-size:26px;letter-spacing:-.5px}.logo span{color:var(--orange)}
+  header small{display:block;color:#bbb;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  main{max-width:900px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+  .ref{font-size:20px;font-weight:800}.sub{color:var(--muted);font-size:13.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:zoom-in}
+  figure img{display:block;width:100%;height:220px;object-fit:cover;background:#eee}
+  figure .ph{height:220px;display:grid;place-items:center;color:var(--muted);font-size:13px;background:#f6f6f6}
+  figcaption{padding:8px 12px;font-size:14px}figcaption b{color:var(--orange);margin-right:4px}
+  .lb{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;flex-direction:column;z-index:9}
+  .lb.on{display:flex}.lb img{flex:1;min-height:0;width:100%;object-fit:contain;touch-action:pinch-zoom}
+  .lb .bar{display:flex;align-items:center;justify-content:space-between;color:#fff;padding:10px 14px;gap:10px}
+  .lb button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;width:44px;height:44px;font-size:22px;cursor:pointer}
+  .lb .cap{color:#fff;text-align:center;padding:10px 16px 18px;font-size:15px}
+  .err{text-align:center;color:var(--muted);padding:30px 10px}
+  a{color:var(--orange);font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="logo">Fit<span>X</span></div><small id="cn">Supporting photos</small></header>
+<main id="m"><div class="card err">Loading photos…</div></main>
+<div class="lb" id="lb" role="dialog" aria-label="Photo"><div class="bar"><button type="button" id="lbP" aria-label="Previous">‹</button><span id="lbN"></span><button type="button" id="lbN2" aria-label="Next">›</button><button type="button" id="lbX" aria-label="Close">✕</button></div><img id="lbI" alt=""><div class="cap" id="lbC"></div></div>
+<script src="firebase-config.js"></script>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  const m = document.getElementById('m');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const hp = (location.hash || '').replace(/^#/, '').trim().split('/'), token = hp[0], openAt = hp[1] != null && /^\d+$/.test(hp[1]) ? +hp[1] : -1;
+  const fail = t => { m.innerHTML = '<div class="card err">' + t + '</div>'; };
+  if (!/^[a-f0-9]{16,40}$/i.test(token)) { fail('This photo link is not complete. Please open the full link you received.'); return; }
+  let fs;
+  try { firebase.initializeApp(window.FITX_FIREBASE); fs = firebase.firestore(); try { fs.settings({experimentalForceLongPolling: true}); } catch (e) {} } catch (e) { fail('Photos are not available right now.'); return; }
+  const col = fs.collection('track'); let photos = [], cur = 0;
+  const lb = document.getElementById('lb'), lbI = document.getElementById('lbI');
+  const show = i => { cur = (i + photos.length) % photos.length; const p = photos[cur]; lbI.src = p.src || ''; document.getElementById('lbC').textContent = (cur + 1) + '. ' + (p.cap || ''); document.getElementById('lbN').textContent = (cur + 1) + ' / ' + photos.length; lb.classList.add('on'); };
+  document.getElementById('lbX').onclick = () => lb.classList.remove('on');
+  document.getElementById('lbP').onclick = () => show(cur - 1);
+  document.getElementById('lbN2').onclick = () => show(cur + 1);
+  document.addEventListener('keydown', e => { if (!lb.classList.contains('on')) return; if (e.key === 'Escape') lb.classList.remove('on'); if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
+  let sx = null; lbI.addEventListener('touchstart', e => { if (e.touches.length === 1) sx = e.touches[0].clientX; }, {passive: true});
+  lbI.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); });
+  const get = (id, n) => col.doc(id).get().catch(e => { if (n > 0) return new Promise(r => setTimeout(r, 900)).then(() => get(id, n - 1)); throw e; });
+  get(token, 2).then(s => {
+    if (!s.exists || s.data().kind !== 'photos') { fail('We could not find these photos. The link may have expired – please contact us.'); return; }
+    const d = s.data(), co = d.co || {};
+    if (co.name) document.getElementById('cn').textContent = co.name;
+    photos = Array.from({length: d.n || 0}, (_, i) => ({cap: (d.caps || [])[i] || ''}));
+    m.innerHTML = `<div class="card"><div class="ref">${esc(d.ref || 'Supporting photos')}</div><div class="sub">${d.cust ? esc(d.cust) + ' · ' : ''}${photos.length} photo${photos.length === 1 ? '' : 's'} · tap a photo to enlarge</div></div>
+      <div class="grid">${photos.map((p, i) => `<figure data-i="${i}"><div class="ph" id="ph${i}">Loading…</div><figcaption><b>${i + 1}.</b>${esc(p.cap)}</figcaption></figure>`).join('')}</div>
+      ${co.phone || co.web ? `<p class="sub" style="text-align:center;margin-top:20px">${esc(co.name || '')}${co.phone ? ` · <a href="tel:${esc(co.phone)}">${esc(co.phone)}</a>` : ''}${co.web ? ` · <a href="https://${esc(String(co.web).replace(/^https?:\/\//, ''))}">${esc(co.web)}</a>` : ''}</p>` : ''}`;
+    m.querySelectorAll('figure').forEach(f => f.onclick = () => { if (photos[+f.dataset.i].src) show(+f.dataset.i); });
+    photos.forEach((p, i) => get(token + '_' + i, 2).then(x => { if (!x.exists) return; p.src = x.data().src; if (i === openAt) show(i); const el = document.getElementById('ph' + i); if (el) el.outerHTML = `<img src="${p.src}" alt="Photo ${i + 1}">`; }).catch(() => { const el = document.getElementById('ph' + i); if (el) el.textContent = 'Could not load'; }));
+  }).catch(e => fail('Photos are not available right now. Please try again in a moment.<br><small style="color:#aaa">(' + esc(e && e.code || 'error') + ')</small>'));
+})();
+</script>
+</body>
+</html>
