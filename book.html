@@ -266,6 +266,8 @@
         m.innerHTML = `<div class="done"><div class="big">✓</div><h2>Request received</h2><p>${other ? 'Preferred time: ' + esc(v('othT')) : esc(d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'})) + ' · ' + rngTxt(+slot.slice(0, 2))}<br>${esc(rec.machine)} – ${esc(rec.problem)}</p>
           <p class="note" style="font-size:14px">We'll confirm on WhatsApp shortly.${co.phone ? `<br>Questions? Call <a href="tel:${esc(co.phone)}">${esc(co.phone)}</a>` : ''}</p></div>`;
         window.scrollTo(0, 0);
+        // Tell the host page (www.fitx.qa/appointment) a booking was made, for Google Ads / GA4 conversion tracking.
+        try { if (window.parent !== window) window.parent.postMessage({fitx: 'booked'}, '*'); } catch (e) {}
       }).catch(err => { go.disabled = false; go.textContent = 'Book visit'; say('Could not send – please check your internet and try again. (' + (err && (err.code || err.message)) + ')'); });
     };
   }
