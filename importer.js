@@ -50,6 +50,18 @@
         db.customers.push(rec); newC[low(c.name)] = rec;
       });
     });
+    (b.appointments || []).forEach(a => {
+      if (!a.name && !a.phone) return;
+      const dup = (db.appointments || []).some(x => (a.ref && x.bookingId === a.ref) || (x.date === a.date && x.time === (a.time || '') && ((x.home || {}).phone || '') === (a.phone || '') && ((x.home || {}).name || '') === (a.name || '')));
+      if (dup) { add('Appointments', a.name || a.phone, 'already in Schedule – skipped', null, '', true, () => 0); return; }
+      add('Appointments', a.name || a.phone, [a.date ? dfmt(a.date) : 'date to agree', a.time, a.area, a.machine].filter(Boolean).join(' · '), null, '', false, ctx => {
+        const st = S(), n = st.nextAPT || 1; st.nextAPT = n + 1;
+        db.appointments = db.appointments || [];
+        db.appointments.push({id: uid(), number: `APT-${new Date().getFullYear()}-${String(n).padStart(4, '0')}`, status: a.status || 'requested', source: a.source || 'online', src: a.src || '', bookingId: a.ref || '', created: String(Date.now()), kind: 'home', customerId: '',
+          home: {phone: a.phone || '', name: a.name || '', area: a.area || '', building: a.building || '', street: a.street || '', zone: a.zone || '', maps: a.maps || ''},
+          date: /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : today(), time: /^\d\d:\d\d$/.test(a.time || '') ? a.time : '', techId: '', machine: a.machine || '', problem: a.problem || '', notes: a.notes || '', wantsOther: !a.time, imp: ctx.id});
+      });
+    });
     (b.suppliers || []).forEach(s => {
       if (!s.name) return; const ex = findSup(s.name);
       if (ex) { add('Suppliers', s.name, 'already exists – skipped', null, '', true, () => 0); return; }
@@ -241,6 +253,7 @@
     db.purchases = db.purchases.filter(x => !tag(x)); db.purchases.forEach(p => { if (p.payments) p.payments = p.payments.filter(x => !tag(x)); });
     db.docs = db.docs.filter(x => !tag(x)); db.docs.forEach(d => { if (d.payments) d.payments = d.payments.filter(x => !tag(x)); });
     if (db.journals) db.journals = db.journals.filter(x => !tag(x));
+    if (db.appointments) db.appointments = db.appointments.filter(x => !tag(x));
     const used = id2 => db.docs.some(d => d.customerId === id2) || db.purchases.some(p => p.supplierId === id2);
     db.customers = db.customers.filter(c => !tag(c) || used(c.id));
     db.suppliers = db.suppliers.filter(s => !tag(s) || used(s.id));
