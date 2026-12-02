@@ -225,6 +225,16 @@
     }, 2500);
   }
   let importing = false;
+  function mailBooking(b, id) {
+    try {
+      fetch('https://api.emailjs.com/api/v1.0/email/send', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({service_id: 'service_uvgogjn', template_id: 'template_booking', user_id: 'BP8Mj0I-syDQntgSE', template_params: {
+          to_email: 'booking@fitx.qa', from_name: String(b.name || 'Customer'), from_email: '', phone: String(b.phone || ''), service_type: 'WhatsApp bot booking',
+          equipment_type: String(b.machine || 'Not specified'), brand: String(b.brand || 'Not specified'), preferred_date: [b.date, b.time].filter(Boolean).join(' ') || 'Not specified',
+          location: [b.area, b.building && 'Bldg ' + b.building, b.street && 'St ' + b.street, b.zone && 'Zone ' + b.zone, String(b.maps || '').replace(/^src=\S+\s*/, '')].filter(Boolean).join(' · '),
+          message: String(b.problem || 'No details'), booking_id: id, timestamp: new Date(+b.created || Date.now()).toLocaleString()}})}).catch(() => {});
+    } catch (e) {}
+  }
   function importBookings() {
     if (!cloudOn() || importing) return;
     importing = true;
@@ -239,6 +249,8 @@
             date: String(b.date || today()), time: /^\d\d:\d\d$/.test(String(b.time || '')) ? b.time : '', techId: '', machine: [b.machine, b.brand].filter(Boolean).join(' · ').slice(0, 80), problem: String(b.problem || '').slice(0, 300), notes: (/^src=wabot\b/i.test(String(b.maps || '')) ? 'Booked via WhatsApp bot' : /^src=webbot\b/i.test(String(b.maps || '')) ? 'Booked via website assistant' : 'Booked online') + (/^\d\d:\d\d$/.test(String(b.time || '')) ? '' : ' · Customer wants another time: ' + String(b.time || '').replace(/^Other:\s*/, '').slice(0, 80)), wantsOther: !/^\d\d:\d\d$/.test(String(b.time || '')), photo: typeof b.photo === 'string' && b.photo.startsWith('data:image/') ? b.photo : ''});
           n++;
         }
+        // WhatsApp-bot bookings: send the backup email to booking@fitx.qa (the booking page and website form send their own)
+        if (/^src=wabot\b/i.test(String(b.maps || ''))) mailBooking(b, doc.id);
         doc.ref.delete().catch(() => {});
       });
       if (n) { save(); toast(`🛎️ ${n} new online booking${n > 1 ? 's' : ''} – open Schedule to confirm`); if (typeof state !== 'undefined' && state.tab === 'home' && !(typeof sheets !== 'undefined' && sheets.length)) render(); }
