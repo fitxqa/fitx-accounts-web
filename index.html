@@ -2392,7 +2392,7 @@ function viewDoc(id) {
   const phSec = `<div class="sec"><h2>📷 Supporting photos</h2><span class="hint">${ph.length ? ph.length + ' of 8' : 'sent as a link'}</span></div>
     ${ph.length ? `<div class="dphs">${ph.map((p, i) => `<button type="button" data-ph="${i}" aria-label="Photo ${i + 1}"><img src="${p.src}" alt=""><small>${i + 1}${p.cap ? ' · ' + esc(p.cap) : ''}</small></button>`).join('')}</div>` : ''}
     <div class="btns" style="margin-bottom:6px">${ph.length < 8 ? `<button type="button" class="btn" id="aPhAdd">＋ Add photos</button>` : ''}${woPh.length && ph.length < 8 ? `<button type="button" class="btn" id="aPhWo">From ${esc(wo.number)} (${woPh.length})</button>` : ''}</div>
-    ${allPhotos(d).length ? `<label class="check" style="display:flex;gap:8px;align-items:center;margin:2px 0 4px;font-size:14px"><input type="checkbox" id="aPhOn" ${d.photosPdf !== false ? 'checked' : ''}> Put a photo link on the PDF</label><p class="hint" id="aPhSt" style="margin:0 0 14px">${d.phUp === phSig(d) ? '✓ Link ready – the customer taps it to see the photos enlarged' : 'Uploading photos for the link…'}</p>` : '<div style="height:8px"></div>'}`;
+    ${allPhotos(d).length ? `<label class="check" style="display:flex;gap:8px;align-items:center;margin:2px 0 4px;font-size:14px"><input type="checkbox" id="aPhOn" ${d.photosPdf !== false ? 'checked' : ''}> Put a photo link on the PDF</label><p class="hint" id="aPhDr" style="margin:0 0 4px"></p><p class="hint" id="aPhSt" style="margin:0 0 14px">${d.phUp === phSig(d) ? '✓ Link ready – the customer taps it to see the photos enlarged' : 'Uploading photos for the link…'}</p>` : '<div style="height:8px"></div>'}`;
   openSheet(d.number, `${shareBtns('a')}<div class="btns" style="margin-bottom:14px">${actions.join('')}</div>${phSec}${pays}<div class="sec"><h2>Design</h2><span class="hint">Tap to change this ${isInv ? 'invoice' : 'quote'}</span></div><div class="layseg" id="laySeg">${layBtns}</div><div class="sec"><h2>Preview</h2></div><div id="docPrev">${docHTML(d)}</div>`, el => {
     el.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => {
       d.layout = b.dataset.lay; save();
@@ -2403,6 +2403,21 @@ function viewDoc(id) {
     const reopen = () => reopenWith(() => viewDoc(id));
     bindShare(el, 'a', () => docPdfOpts(d), () => printDoc(d));
     if (allPhotos(d).length && d.phUp !== phSig(d)) pushDocPhotos(d).then(ok => { const st = el.querySelector('#aPhSt'); if (!st) return; st.textContent = ok ? '✓ Link ready – the customer taps it to see the photos enlarged' : 'Photo link needs the cloud – sign in under Menu → Cloud sync (photos stay in the app)'; const pv = el.querySelector('#docPrev'); if (pv && ok) pv.innerHTML = docHTML(d); });
+    const drv = el.querySelector('#aPhDr');
+    if (drv && window.FitxDrive && FitxDrive.photos) {
+      const showDr = r => { if (!drv.isConnected) return;
+        drv.innerHTML = r.state === 'ok' ? `☁️ Saved to Google Drive${r.folder ? ` · <a href="${esc(r.folder)}" target="_blank" rel="noopener">open folder</a>` : ''}`
+          : r.state === 'busy' || r.state === 'up' ? '☁️ Saving photos to Google Drive…'
+          : r.state === 'wait' ? '☁️ Will save to Google Drive when online'
+          : r.state === 'update' ? '☁️ To save photos in Google Drive, update the Drive script once: <a href="#" id="aPhUpd">how</a>'
+          : r.state === 'err' ? '☁️ Google Drive: could not save (' + esc(r.error || '') + ') – tries again next time'
+          : r.state === 'off' ? '☁️ Turn on Google Drive backup (Menu → Backup & restore) to keep these photos in Drive' : '';
+        const u = drv.querySelector('#aPhUpd'); if (u) u.onclick = ev => { ev.preventDefault(); openSheet('Update the Drive script', `<p class="hint" style="margin-top:0">One time, on a computer signed in as the Google account that has the FitX Backups folder:</p>
+          <div class="card" style="font-size:14px;line-height:1.7"><b>1.</b> In the app: <b>Menu → Backup &amp; restore → Google Drive settings → Copy script</b>.<br><b>2.</b> Open <b>script.google.com</b> → your FitX backup project. Select all the old code and paste the new code over it. Tap <b>Save</b> 💾.<br><b>3.</b> Tap <b>Deploy → Manage deployments</b> → ✏️ <b>Edit</b> → Version: <b>New version</b> → <b>Deploy</b>. (The Web app URL stays the same.)<br><b>4.</b> Back in the app tap <b>Test &amp; save</b>, then open this quote again.</div>
+          <button type="button" class="btn pri full" id="aPhSet">Open Google Drive settings</button>`, e4 => { e4.querySelector('#aPhSet').onclick = () => closeSheet(() => FitxDrive.setup()); }); };
+      };
+      if (allPhotos(d).length) { showDr({state: 'up'}); FitxDrive.photos(d).then(showDr); }
+    }
     const phAdd = el.querySelector('#aPhAdd');
     if (phAdd) phAdd.onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
       inp.onchange = () => { const fs = [...inp.files].slice(0, 8 - (d.photos || []).length); if (!fs.length) return; let left = fs.length; toast('Adding ' + left + ' photo' + (left > 1 ? 's' : '') + '…');

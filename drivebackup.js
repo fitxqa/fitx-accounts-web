@@ -14,6 +14,7 @@
 const KEY = '${key}';          // must match the app – keep it secret
 const FOLDER = '${String(folder || 'FitX Backups').replace(/'/g, '')}'; // Drive folder path, e.g. 'FitX/Backups'
 const KEEP = ${Math.max(5, +keep || 90)};              // keep the newest backups, delete older ones
+const PHOTOS = 'FitX Photos';  // quote & invoice photos go here, one folder per quote
 
 // ▶ Choose "authorize" in the function list above and tap Run once, then Allow – this gives the script access to your Drive.
 function authorize() { const f = folder_(); Logger.log('OK – backups go to: ' + f.getUrl()); }
@@ -38,7 +39,16 @@ function doPost(e) {
     const b = JSON.parse(e.postData.contents);
     if (b.key !== KEY) return out_({ok: false, error: 'WRONGKEY'});
     const f = folder_();
-    if (b.action === 'test') return out_({ok: true, folder: f.getName(), url: f.getUrl(), email: Session.getEffectiveUser().getEmail()});
+    if (b.action === 'test') return out_({ok: true, photos: 2, folder: f.getName(), url: f.getUrl(), email: Session.getEffectiveUser().getEmail()});
+    if (b.action === 'photo') {
+      // quote / invoice photos: FitX Photos / <quote number – customer> / <name>.jpg
+      let pf = DriveApp.getRootFolder();
+      [PHOTOS, String(b.folder || 'Other').replace(/[\\/]/g, '-')].forEach(n => { const it = pf.getFoldersByName(n); pf = it.hasNext() ? it.next() : pf.createFolder(n); });
+      const nm = String(b.name || 'photo.jpg').replace(/[\\/]/g, '-');
+      const old = pf.getFilesByName(nm); while (old.hasNext()) old.next().setTrashed(true);
+      const file = pf.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), b.mime || 'image/jpeg', nm));
+      return out_({ok: true, id: file.getId(), url: file.getUrl(), folder: pf.getUrl()});
+    }
     if (b.action === 'list') return out_({ok: true, url: f.getUrl(), files: files_(f).slice(0, 60).map(x => ({id: x.getId(), name: x.getName(), date: x.getDateCreated().toISOString(), size: x.getSize()}))});
     if (b.action === 'get') {
       const x = DriveApp.getFileById(b.id);
@@ -171,5 +181,33 @@ function doPost(e) {
   }
   setTimeout(auto, 20000);
   setInterval(auto, 60 * 60 * 1000);
-  window.FitxDrive = {setup, backupNow, restoreList, script};
+  /* quote / invoice photos -> Google Drive (FitX Photos / QUO-… – customer / 1.1 Treadmill.jpg) */
+  const busy = new Set();
+  const phKey = src => src.length + ':' + src.slice(-24);
+  async function photos(d) {
+    const g = G();
+    if (!g.url || !g.key || cloudBlocked()) return {state: 'off'};
+    const list = typeof allPhotos === 'function' ? allPhotos(d) : (d.photos || []);
+    if (!list.length) return {state: 'none'};
+    d.drv = d.drv || {};
+    const todo = list.map((p, i) => ({p, i})).filter(x => !d.drv[phKey(x.p.src)]);
+    if (!todo.length) return {state: 'ok', folder: d.drvFolder};
+    if (!navigator.onLine) return {state: 'wait'};
+    if (busy.has(d.id)) return {state: 'busy'};
+    busy.add(d.id);
+    try {
+      if (g.photoOk !== 2) { const t = await call({action: 'test'}); if (t.photos !== 2) return {state: 'update'}; g.photoOk = 2; save(); }
+      const party = (window.docParty ? docParty(d).name : '') || '';
+      const folder = (d.number + (party ? ' – ' + party : '')).replace(/[\\/:*?"<>|]+/g, '-').slice(0, 90);
+      for (const {p, i} of todo) {
+        const m = /^data:(image\/[a-z+]+);base64,(.*)$/i.exec(p.src || ''); if (!m) continue;
+        const name = (String(i + 1).padStart(2, '0') + ' ' + (p.cap || 'Photo')).replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) + '.jpg';
+        const r = await call({action: 'photo', folder, name, mime: m[1], data: m[2]});
+        d.drv[phKey(p.src)] = r.url; d.drvFolder = r.folder; save();
+      }
+      return {state: 'ok', folder: d.drvFolder};
+    } catch (e) { console.warn('drive photos', e); return {state: 'err', error: e.message}; }
+    finally { busy.delete(d.id); }
+  }
+  window.FitxDrive = {setup, backupNow, restoreList, script, photos};
 })();
