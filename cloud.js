@@ -88,6 +88,17 @@
   }
   const pack = v => ({j: JSON.stringify(v), t: firebase.firestore.FieldValue.serverTimestamp(), by: C.user ? C.user.uid : ''});
 
+  // a cloud record must stay under Firestore's 1 MB limit: big photos (quote / bill / product photos) stay on this device only
+  function cloudJson(rec) {
+    let j = JSON.stringify(rec);
+    if (j.length < 900000) return j;
+    const slim = JSON.parse(j); slim._slim = 1;
+    if (Array.isArray(slim.photos)) slim.photos = slim.photos.map(p => p && typeof p === 'object' ? Object.assign({}, p, {src: ''}) : '');
+    if (Array.isArray(slim.lines)) slim.lines.forEach(l => { if (l && l.ph) l.ph = l.ph.map(() => ''); });
+    if (typeof slim.photo === 'string' && slim.photo.length > 2000) slim.photo = '';
+    j = JSON.stringify(slim);
+    return j.length < 1000000 ? j : JSON.stringify({id: rec.id, _slim: 1, _tooBig: 1, number: rec.number || '', name: rec.name || ''});
+  }
   async function push() {
     if (!C.cid || !C.ready) return;
     const ops = [];
@@ -99,7 +110,7 @@
         if (!rec || typeof rec !== 'object') return;
         if (!rec.id) rec.id = uid();
         const k = col + '/' + rec.id; seen.add(k);
-        const j = JSON.stringify(rec);
+        const j = cloudJson(rec);
         if (shadow.get(k) !== j) { ops.push(['set', base.collection(col).doc(String(rec.id)), j]); shadow.set(k, j); }
       });
     });
@@ -118,9 +129,19 @@
     C.pending += ops.length;
     try {
       for (let i = 0; i < ops.length; i += 450) {
-        const b = fs.batch();
-        ops.slice(i, i + 450).forEach(([t, ref, j]) => t === 'del' ? b.delete(ref) : b.set(ref, {j, t: firebase.firestore.FieldValue.serverTimestamp(), by: C.user.uid}));
-        await b.commit();
+        const part = ops.slice(i, i + 450), b = fs.batch();
+        part.forEach(([t, ref, j]) => t === 'del' ? b.delete(ref) : b.set(ref, {j, t: firebase.firestore.FieldValue.serverTimestamp(), by: C.user.uid}));
+        try { await b.commit(); }
+        catch (be) {
+          if (/permission/i.test(fbErr(be))) throw be;
+          // one bad record must not stop the others: save them one by one
+          let bad = 0;
+          for (const [t, ref, j] of part) {
+            try { if (t === 'del') await ref.delete(); else await ref.set({j, t: firebase.firestore.FieldValue.serverTimestamp(), by: C.user.uid}); }
+            catch (oe) { bad++; shadow.delete(ref.parent.id + '/' + ref.id); }
+          }
+          if (bad) toast('Cloud: ' + bad + ' record' + (bad > 1 ? 's' : '') + ' could not be saved online');
+        }
       }
       C.lastSync = Date.now(); C.error = ''; setStatus('ok');
     } catch (e) {
@@ -137,9 +158,22 @@
     clearTimeout(renderTimer);
     renderTimer = setTimeout(() => { try { rawSave(); render(); refreshCloudSheet(); } catch (e) {} }, 250);
   }
+  // put this device's photos back into a record that was stored in the cloud without them
+  function unslim(rec, old) {
+    if (rec._tooBig) return old || null;
+    if (old) {
+      if (Array.isArray(rec.photos) && Array.isArray(old.photos)) rec.photos.forEach((p, k) => { if (p && !p.src && old.photos[k] && old.photos[k].src) p.src = old.photos[k].src; });
+      if (Array.isArray(rec.lines) && Array.isArray(old.lines)) rec.lines.forEach((l, k) => { const o = old.lines[k]; if (l && l.ph && o && o.ph) l.ph = l.ph.map((x, m) => x || o.ph[m] || ''); });
+      if (rec.photo === '' && old.photo) rec.photo = old.photo;
+    }
+    if (Array.isArray(rec.photos)) rec.photos = rec.photos.filter(p => p && p.src);
+    if (Array.isArray(rec.lines)) rec.lines.forEach(l => { if (l && l.ph) l.ph = l.ph.filter(Boolean); });
+    delete rec._slim; return rec;
+  }
   function upsert(col, rec) {
     if (!Array.isArray(db[col])) db[col] = [];
     const i = db[col].findIndex(r => r && String(r.id) === String(rec.id));
+    if (rec && rec._slim) { rec = unslim(rec, i >= 0 ? db[col][i] : null); if (!rec) return; }
     if (i >= 0) db[col][i] = rec; else db[col].push(rec);
   }
   function startListeners(onAllFirst) {
@@ -193,7 +227,7 @@
   function adoptInitial() {
     const fresh = (window.coDefault || DEFAULT)();
     const merged = Object.assign(fresh, {settings: Object.assign(fresh.settings, C._initialSettings || {}, C._initialCounters || {})});
-    cols.forEach(col => { merged[col] = (C._initial[col] || []).sort((a, b) => String(a.id).localeCompare(String(b.id))); });
+    cols.forEach(col => { const mine = new Map((db[col] || []).map(r => [String(r && r.id), r])); merged[col] = (C._initial[col] || []).map(r => r && r._slim ? unslim(r, mine.get(String(r.id))) : r).filter(Boolean).sort((a, b) => String(a.id).localeCompare(String(b.id))); });
     // a technician cannot read every collection: keep their local copy of the rest empty
     try { localStorage.setItem(KEY, JSON.stringify(merged)); } catch (e) {}
     load();
@@ -215,12 +249,22 @@
         C.ready = true; await push();
         toast('Your data is now in the cloud');
       } else {
-        const linked = lsGet(LS_LINK);
-        if (hasLocalData() && !(linked && linked.cid === cid)) {
+        const linked = lsGet(LS_LINK), same = linked && linked.cid === cid;
+        if (hasLocalData() && !same) {
           try { localStorage.setItem(KEY + '_beforeCloud', JSON.stringify(db)); } catch (e) {}
           setTimeout(() => toast('Phone data saved as a backup; showing company data from the cloud'), 600);
         }
+        // records on this phone that never reached the cloud (e.g. a failed sync) must not be lost when the cloud copy is loaded
+        const keep = {}; let nKeep = 0;
+        if (same) cols.forEach(col => {
+          if (!writable(col)) return;
+          const inCloud = new Set((C._initial[col] || []).map(r => String(r.id)));
+          const mine = (db[col] || []).filter(r => r && r.id && !inCloud.has(String(r.id)));
+          if (mine.length) { keep[col] = mine; nKeep += mine.length; }
+        });
+        if (nKeep) { try { localStorage.setItem(KEY + '_unsynced_' + Date.now(), JSON.stringify(keep)); } catch (e) {} }
         adoptInitial();
+        if (nKeep) { Object.keys(keep).forEach(col => { db[col] = (db[col] || []).concat(keep[col]); }); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} setTimeout(() => toast(nKeep + ' record' + (nKeep > 1 ? 's' : '') + ' from this phone sent to the cloud'), 900); }
         C.ready = true;
         await push(); // anything changed offline that the cloud does not have yet
       }
