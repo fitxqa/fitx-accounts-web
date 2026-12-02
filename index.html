@@ -4143,7 +4143,7 @@ function viewBackup() {
             if (!d || !Array.isArray(d.docs) || !Array.isArray(d.customers)) throw new Error('Not a FitX Accounts backup');
             if (!confirm(`Restore backup with ${d.customers.length} customers and ${d.docs.length} invoices/quotes? Current data will be replaced.`)) return;
             delete d.app; delete d.version; delete d.exported;
-            localStorage.setItem(KEY, JSON.stringify(d)); load(); closeSheet(() => { autoTreadmill(); render(); toast('Backup restored'); });
+            localStorage.setItem(KEY, JSON.stringify(d)); load(); save(); closeSheet(() => { autoTreadmill(); render(); toast('Backup restored' + (window.FitxCloud && FitxCloud.cid ? ' – sending to the cloud' : '')); });
           } catch (err) { alert('Could not restore: ' + err.message); }
         };
         rd.readAsText(file);
