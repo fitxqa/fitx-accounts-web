@@ -2941,6 +2941,10 @@ function editItem(id, after, prefill) {
       <div class="f"><span>Photo</span><input type="hidden" name="photo" value="${esc(i.photo || '')}"><div class="iph"><div class="iph-v" id="iPhV"></div><div class="iph-b"><button type="button" class="btn" id="iPhAdd">📷 Add photo</button><button type="button" class="btn danger" id="iPhDel">Remove</button></div></div></div>
       <div class="f"><span>Symbol</span><input type="hidden" name="icon" value="${esc(i.icon || '')}"><div id="iIco"></div></div>
       <label class="f"><span>Description (optional – copied into invoice / quote lines)</span><textarea class="in" name="descr" rows="2" placeholder="e.g. Includes removal of old belt, fitting, alignment and test run">${esc(i.descr || '')}</textarea></label>
+      <div class="card" id="iShop" style="margin:4px 0 10px;padding:12px"><label class="check" style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" name="shopOn" ${(i.shop === true || (i.shop !== false && /walkingpad/i.test(i.category || ''))) ? 'checked' : ''}> 🛒 Show in online shop <span class="hint" style="font-weight:500">fitx.qa/shop</span></label>
+        <div class="row" style="margin-top:8px"><label class="f"><span>Sale price (optional)</span><input class="in" name="salePrice" type="number" step="0.01" min="0" inputmode="decimal" value="${i.salePrice ? esc(i.salePrice) : ''}" placeholder="shows old price crossed out"></label><label class="f"><span>Shop category</span><input class="in" name="shopCat" value="${esc(i.shopCat || '')}" placeholder="e.g. Treadmills" list="iShopCats"></label></div>
+        <datalist id="iShopCats"><option value="Treadmills"><option value="Spare parts"><option value="Accessories"><option value="Fitness equipment"></datalist>
+        <label class="f" style="margin:0"><span>الوصف – Arabic description (optional)</span><textarea class="in" name="descrAr" rows="2" dir="rtl">${esc(i.descrAr || '')}</textarea></label></div>
       <div class="row3">
         <label class="f"><span>Cost (QAR)</span><input class="in" type="number" step="0.01" min="0" inputmode="decimal" name="cost" value="${i.cost ?? ''}"></label>
         <label class="f"><span>Sell price</span><input class="in" type="number" step="0.01" min="0" inputmode="decimal" name="price" value="${i.price ?? ''}"></label>
@@ -2978,7 +2982,7 @@ function editItem(id, after, prefill) {
     el.querySelector('#iForm').onsubmit = e => {
       e.preventDefault(); const f = formData(e.target);
       if (f.category === NEWCAT) f.category = '';
-      const data = {name: f.name.trim(), sku: f.sku.trim(), descr: (f.descr || '').trim(), category: f.category.trim(), cost: r2(f.cost), price: r2(f.price), unit: f.unit.trim() || (service ? 'job' : 'pcs'), minQty: service ? 0 : num(f.minQty), service, icon: f.icon || '', photo: f.photo || ''};
+      const data = {name: f.name.trim(), sku: f.sku.trim(), descr: (f.descr || '').trim(), category: f.category.trim(), cost: r2(f.cost), price: r2(f.price), unit: f.unit.trim() || (service ? 'job' : 'pcs'), minQty: service ? 0 : num(f.minQty), service, icon: f.icon || '', photo: f.photo || '', shop: f.shopOn === 'on', salePrice: +f.salePrice > 0 ? r2(f.salePrice) : 0, shopCat: (f.shopCat || '').trim(), descrAr: (f.descrAr || '').trim()};
       let saved;
       if (id) { Object.assign(i, data); saved = i; }
       else {
@@ -4207,6 +4211,7 @@ render();
 <script src="wolink.js"></script>
 <script src="schedule.js"></script>
 <script src="marketing.js"></script>
+<script src="shopadmin.js"></script>
 <script src="prodicons.js"></script>
 <script src="voucher.js"></script>
 <script src="units.js"></script>

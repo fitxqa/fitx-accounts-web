@@ -54,6 +54,12 @@
   .done{text-align:center;padding:26px 8px}.done .big{width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;font-size:34px;display:grid;place-items:center;margin:0 auto 10px}
   .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--ln);padding:10px 16px max(10px,env(safe-area-inset-bottom));display:none}
   .bar.on{display:block}.bar button{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;width:100%;height:50px;border:0;border-radius:14px;background:var(--o);color:#fff;font:600 16px Poppins,system-ui,sans-serif;padding:0 18px;cursor:pointer}
+  .old{text-decoration:line-through;color:var(--mu);font-size:12px;font-weight:600;margin-left:6px}
+  .stk{font-size:12px;font-weight:700}.stk.in{color:var(--green)}.stk.low{color:#c77700}.stk.out{color:var(--red)}
+  .add:disabled{background:#c9ccd1;cursor:not-allowed}
+  .closed{background:#fff4ec;border:1px solid #ffd2b3;color:#b34700;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:600}
+  .ar{direction:rtl;text-align:right;color:#333;font-size:14px;margin:6px 0}
+  select.in{appearance:auto}
   footer{text-align:center;color:var(--mu);font-size:13px;padding:10px}
   a{color:var(--od);font-weight:600}
 </style>
@@ -61,8 +67,9 @@
 <body>
 <header><div class="logo">Fit<span>X</span></div><small>Shop · Qatar</small><button type="button" class="cartb" id="cartB" aria-label="Cart">🛒 <b id="cartN">0</b></button></header>
 <main id="m">
-  <div class="hero"><h1>WalkingPad treadmills</h1><p>Official WalkingPad / Kingsmith products. Order online – we call you to confirm, deliver and set up.</p>
+  <div class="hero"><h1 id="hT">WalkingPad treadmills</h1><p id="hX">Official WalkingPad / Kingsmith products. Order online – we call you to confirm, deliver and set up.</p>
     <div class="chips"><span>🚚 Delivery across Qatar</span><span>💵 Pay on delivery</span><span>🛠️ Local service &amp; spare parts</span></div></div>
+  <div class="closed" id="cl" hidden>The online shop is closed right now. Please call or WhatsApp us to order.</div>
   <div class="tools"><input class="in" id="q" type="search" placeholder="Search products…" autocomplete="off"><select class="in" id="sort"><option value="">Sort</option><option value="lo">Price: low → high</option><option value="hi">Price: high → low</option></select></div>
   <div class="grid" id="g"><div class="empty">Loading products…</div></div>
 </main>
@@ -79,48 +86,61 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const qar = n => 'QAR ' + Number(n || 0).toLocaleString('en-US', {maximumFractionDigits: 0});
-  let items = [], co = {}, fs = null;
+  let items = [], co = {}, fs = null, cfg = {open: true, fees: [], other: 0, freeOver: 0};
+  const unit = i => i.sale || i.price;
+  const canBuy = i => cfg.open && i.stock !== 'out';
+  const stockTxt = i => i.stock === 'out' ? '<span class="stk out">Out of stock</span>' : i.stock === 'low' ? `<span class="stk low">Only ${i.left} left</span>` : '<span class="stk in">In stock</span>';
+  const priceHtml = i => `<small>QAR</small>${Number(unit(i)).toLocaleString('en-US')}${i.sale ? `<span class="old">${Number(i.price).toLocaleString('en-US')}</span>` : ''}`;
+  const feeOf = (zone, subT) => { if (cfg.freeOver && subT >= cfg.freeOver) return 0; const f = (cfg.fees || []).find(x => x.area === zone); return f ? +f.fee || 0 : +cfg.other || 0; };
   let cart = {}; try { cart = JSON.parse(localStorage.getItem('fitx_shop_cart') || '{}') || {}; } catch (e) {}
   const keep = () => { try { localStorage.setItem('fitx_shop_cart', JSON.stringify(cart)); } catch (e) {} };
   const byId = id => items.find(i => i.id === id);
   const lines = () => Object.keys(cart).map(id => ({it: byId(id), q: cart[id]})).filter(l => l.it && l.q > 0);
-  const total = () => lines().reduce((t, l) => t + l.q * (+l.it.price || 0), 0);
+  const total = () => lines().reduce((t, l) => t + l.q * (+unit(l.it) || 0), 0);
   const specs = it => String(it.descr || '').split(' · ').filter(Boolean);
   function drawBar() { const n = lines().reduce((t, l) => t + l.q, 0); $('cartN').textContent = n; $('bar').classList.toggle('on', n > 0); $('barT').textContent = 'View cart (' + n + ')'; $('barP').textContent = qar(total()); }
   function drawGrid() {
     const q = $('q').value.trim().toLowerCase(), s = $('sort').value;
     let list = items.filter(i => !q || (i.name + ' ' + (i.descr || '')).toLowerCase().includes(q));
-    if (s === 'lo') list = list.slice().sort((a, b) => a.price - b.price); if (s === 'hi') list = list.slice().sort((a, b) => b.price - a.price);
-    $('g').innerHTML = list.length ? list.map(i => `<div class="card" data-id="${esc(i.id)}"><div class="im">${i.photo ? `<img src="${esc(i.photo)}" alt="${esc(i.name)}" loading="lazy">` : '🏃'}</div><div class="bd"><h2>${esc(i.name)}</h2><div class="sp">${esc(specs(i).slice(0, 2).join(' · '))}</div><div class="price"><small>QAR</small>${Number(i.price).toLocaleString('en-US')}</div><button type="button" class="add${cart[i.id] ? ' in-cart' : ''}" data-add="${esc(i.id)}">${cart[i.id] ? '✓ In cart (' + cart[i.id] + ')' : 'Add to cart'}</button></div></div>`).join('')
+    if (s === 'lo') list = list.slice().sort((a, b) => unit(a) - unit(b)); if (s === 'hi') list = list.slice().sort((a, b) => unit(b) - unit(a));
+    $('g').innerHTML = list.length ? list.map(i => `<div class="card" data-id="${esc(i.id)}"><div class="im">${i.photo ? `<img src="${esc(i.photo)}" alt="${esc(i.name)}" loading="lazy">` : '🏃'}</div><div class="bd"><h2>${esc(i.name)}</h2><div class="sp">${esc(specs(i).slice(0, 2).join(' · '))}</div><div class="price">${priceHtml(i)}</div>${stockTxt(i)}<button type="button" class="add${cart[i.id] ? ' in-cart' : ''}" data-add="${esc(i.id)}" ${canBuy(i) ? '' : 'disabled'}>${!canBuy(i) ? (cfg.open ? 'Out of stock' : 'Shop closed') : cart[i.id] ? '✓ In cart (' + cart[i.id] + ')' : 'Add to cart'}</button></div></div>`).join('')
       : `<div class="empty">${items.length ? 'No product found.' : 'Products are not available right now. Please call us.'}</div>`;
   }
   const open = html => { $('pn').innerHTML = html; $('sh').classList.add('on'); $('pn').scrollTop = 0; };
   const close = () => $('sh').classList.remove('on');
   $('sh').addEventListener('click', e => { if (e.target === $('sh') || e.target.closest('.x')) close(); });
-  function add(id, n) { cart[id] = Math.max(0, (cart[id] || 0) + n); if (!cart[id]) delete cart[id]; keep(); drawGrid(); drawBar(); }
+  function add(id, n) { const it = byId(id); if (n > 0 && it && !canBuy(it)) return; if (n > 0 && it && it.stock === 'low' && (cart[id] || 0) >= it.left) return; cart[id] = Math.max(0, (cart[id] || 0) + n); if (!cart[id]) delete cart[id]; keep(); drawGrid(); drawBar(); }
   function detail(id) {
     const i = byId(id); if (!i) return;
-    open(`<div class="top"><h3>${esc(i.name)}</h3><button type="button" class="x" aria-label="Close">✕</button></div><div class="det">${i.photo ? `<img src="${esc(i.photo)}" alt="">` : ''}<ul>${specs(i).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-      <div class="tot"><span>Price</span><span>${qar(i.price)}</span></div><button type="button" class="go" data-add1="${esc(i.id)}">Add to cart</button><p class="note">Delivery and setup across Qatar · pay on delivery</p>`);
+    open(`<div class="top"><h3>${esc(i.name)}</h3><button type="button" class="x" aria-label="Close">✕</button></div><div class="det">${i.photo ? `<img src="${esc(i.photo)}" alt="">` : ''}<ul>${specs(i).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${i.descrAr ? `<p class="ar">${esc(i.descrAr)}</p>` : ''}</div>
+      <div class="tot"><span>Price ${stockTxt(i)}</span><span>${qar(unit(i))}${i.sale ? `<span class="old">${qar(i.price)}</span>` : ''}</span></div><button type="button" class="go" data-add1="${esc(i.id)}" ${canBuy(i) ? '' : 'disabled'}>${canBuy(i) ? 'Add to cart' : (cfg.open ? 'Out of stock' : 'Shop closed')}</button><p class="note">Delivery and setup across Qatar · pay on delivery</p>`);
     $('pn').querySelector('[data-add1]').onclick = () => { add(id, 1); cartView(); };
   }
+  let zone = (cfg.fees || [])[0] ? cfg.fees[0].area : '', form = {};
+  const keepForm = () => ['nm', 'ph', 'ad', 'nt'].forEach(k => { if ($(k)) form[k] = $(k).value; });
+  const restoreForm = () => ['nm', 'ph', 'ad', 'nt'].forEach(k => { if ($(k) && form[k]) $(k).value = form[k]; });
   function cartView() {
+    if ($('nm')) keepForm();
     const ls = lines();
     if (!ls.length) { open(`<div class="top"><h3>Your cart</h3><button type="button" class="x" aria-label="Close">✕</button></div><div class="empty">Your cart is empty.</div>`); return; }
     open(`<div class="top"><h3>Your cart</h3><button type="button" class="x" aria-label="Close">✕</button></div>
-      ${ls.map(l => `<div class="line"><img src="${esc(l.it.photo || '')}" alt=""><div class="nm">${esc(l.it.name)}<small>${qar(l.it.price)}</small></div><div class="qty"><button type="button" data-m="${esc(l.it.id)}" aria-label="Less">−</button><span>${l.q}</span><button type="button" data-p="${esc(l.it.id)}" aria-label="More">+</button></div></div>`).join('')}
-      <div class="tot"><span>Total</span><span>${qar(total())}</span></div>
+      ${ls.map(l => `<div class="line"><img src="${esc(l.it.photo || '')}" alt=""><div class="nm">${esc(l.it.name)}<small>${qar(unit(l.it))}</small></div><div class="qty"><button type="button" data-m="${esc(l.it.id)}" aria-label="Less">−</button><span>${l.q}</span><button type="button" data-p="${esc(l.it.id)}" aria-label="More">+</button></div></div>`).join('')}
+      <div class="f" style="margin-top:10px"><label for="zn">Delivery area</label><select class="in" id="zn">${(cfg.fees || []).map(f => `<option value="${esc(f.area)}" ${zone === f.area ? 'selected' : ''}>${esc(f.area)} – ${feeOf(f.area, total()) ? qar(feeOf(f.area, total())) : 'free delivery'}</option>`).join('')}<option value="" ${zone === '' ? 'selected' : ''}>Other area – ${feeOf('', total()) ? qar(feeOf('', total())) : 'free delivery'}</option></select></div>
+      <div class="line" style="border:0;padding:4px 0"><div class="nm">Delivery</div><b>${feeOf(zone, total()) ? qar(feeOf(zone, total())) : 'Free'}</b></div>
+      ${cfg.freeOver && total() < cfg.freeOver ? `<p class="note">Free delivery for orders above ${qar(cfg.freeOver)}</p>` : ''}
+      <div class="tot"><span>Total</span><span>${qar(total() + feeOf(zone, total()))}</span></div>
       <form id="of" novalidate>
         <div class="row2"><div class="f"><label for="nm">Name</label><input class="in" id="nm" autocomplete="name" placeholder="Your name"></div><div class="f"><label for="ph">Mobile</label><input class="in" id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="5xxx xxxx"></div></div>
-        <div class="f"><label for="ad">Delivery area / address</label><input class="in" id="ad" placeholder="e.g. Al Wakra, Zone 90, Street 1012, Bldg 5"></div>
+        <div class="f"><label for="ad">Address</label><input class="in" id="ad" placeholder="e.g. Zone 90, Street 1012, Bldg 5, flat 3"></div>
         <div class="f"><label for="nt">Note (optional)</label><input class="in" id="nt" placeholder="Best time to call, floor, colour…"></div>
         <div class="er" id="er" role="alert"></div>
-        <button type="submit" class="go" id="go">Place order · ${qar(total())}</button>
+        <button type="submit" class="go" id="go" ${cfg.open ? '' : 'disabled'}>Place order · ${qar(total() + feeOf(zone, total()))}</button>
         <p class="note">No payment now. We call you to confirm the order and delivery. Pay on delivery (cash, card or bank transfer).</p>
       </form>`);
     $('pn').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { add(b.dataset.m, -1); cartView(); });
     $('pn').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { add(b.dataset.p, 1); cartView(); });
-    $('of').onsubmit = submit;
+    $('zn').onchange = () => { zone = $('zn').value; keepForm(); cartView(); };
+    restoreForm(); $('of').onsubmit = submit;
   }
   function submit(e) {
     e.preventDefault();
@@ -130,17 +150,17 @@
     if (!v('ad')) return say('Please enter the delivery area or address.');
     er.style.display = 'none';
     const go = $('go'); go.disabled = true; go.textContent = 'Sending…';
-    const ls = lines(), oid = 'SO' + Date.now();
-    const text = ls.map(l => l.q + ' × ' + l.it.name + ' @ ' + qar(l.it.price)).join(' | ') + ' | TOTAL ' + qar(total()) + (v('nt') ? ' | Note: ' + v('nt') : '');
-    const rec = {cid, status: 'new', name: v('nm'), phone: v('ph'), area: v('ad').slice(0, 120), building: '', street: '', zone: '', maps: 'src=shop ' + oid + (SRC ? ' ' + SRC : ''),
-      machine: 'SHOP ORDER', brand: JSON.stringify(ls.map(l => [l.it.id, l.q, +l.it.price])).slice(0, 900), problem: text.slice(0, 300), date: '', time: 'Other: shop order – call to confirm delivery', photo: '', created: Date.now()};
+    const ls = lines(), oid = 'SO' + Date.now(), fee = feeOf(zone, total());
+    const text = ls.map(l => l.q + ' × ' + l.it.name + ' @ ' + qar(unit(l.it))).join(' | ') + ' | Delivery ' + (zone || 'other area') + ' ' + qar(fee) + ' | TOTAL ' + qar(total() + fee) + (v('nt') ? ' | Note: ' + v('nt') : '');
+    const rec = {cid, status: 'new', name: v('nm'), phone: v('ph'), area: ((zone ? zone + ' – ' : '') + v('ad')).slice(0, 160), building: '', street: '', zone: '', maps: 'src=shop ' + oid + (SRC ? ' ' + SRC : ''),
+      machine: 'SHOP ORDER', brand: JSON.stringify({l: ls.map(l => [l.it.id, l.q, +unit(l.it)]), z: zone, f: fee}).slice(0, 1500), problem: text.slice(0, 300), date: '', time: 'Other: shop order – call to confirm delivery', photo: '', created: Date.now()};
     const mail = fetch('https://api.emailjs.com/api/v1.0/email/send', {method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true,
       body: JSON.stringify({service_id: 'service_uvgogjn', template_id: 'template_booking', user_id: 'BP8Mj0I-syDQntgSE', template_params: {to_email: 'booking@fitx.qa', from_name: rec.name, from_email: '', phone: rec.phone,
-        service_type: 'SHOP ORDER (fitx.qa/shop)', equipment_type: ls.map(l => l.q + ' × ' + l.it.name).join(', '), brand: 'Total ' + qar(total()), preferred_date: 'Call to confirm delivery', location: rec.area, message: text, booking_id: oid, timestamp: new Date().toLocaleString()}})}).then(r => r.ok).catch(() => false);
+        service_type: 'SHOP ORDER (fitx.qa/shop)', equipment_type: ls.map(l => l.q + ' × ' + l.it.name).join(', '), brand: 'Total ' + qar(total() + fee) + ' (delivery ' + qar(fee) + ')', preferred_date: 'Call to confirm delivery', location: rec.area, message: text, booking_id: oid, timestamp: new Date().toLocaleString()}})}).then(r => r.ok).catch(() => false);
     const save = fs ? fs.collection('bookings').add(rec) : Promise.reject(new Error('offline'));
     save.catch(err => mail.then(ok => { if (!ok) throw err; })).then(() => {
       cart = {}; keep(); drawGrid(); drawBar();
-      open(`<div class="done"><div class="big">✓</div><h3 style="font:700 19px Poppins,system-ui,sans-serif;margin:0 0 4px">Order received</h3><p>Order <b>${oid}</b> · ${esc(qar(ls.reduce((t, l) => t + l.q * l.it.price, 0)))}</p><p class="note" style="font-size:14px">We'll call you shortly to confirm delivery.${co.phone ? `<br>Questions? Call <a href="tel:${esc(co.phone)}">${esc(co.phone)}</a>` : ''}</p><button type="button" class="go x" style="border-radius:14px;width:100%;height:46px">Continue shopping</button></div>`);
+      open(`<div class="done"><div class="big">✓</div><h3 style="font:700 19px Poppins,system-ui,sans-serif;margin:0 0 4px">Order received</h3><p>Order <b>${oid}</b> · ${esc(qar(ls.reduce((t, l) => t + l.q * unit(l.it), 0) + fee))}</p><p class="note" style="font-size:14px">We'll call you shortly to confirm delivery.${co.phone ? `<br>Questions? Call <a href="tel:${esc(co.phone)}">${esc(co.phone)}</a>` : ''}</p><button type="button" class="go x" style="border-radius:14px;width:100%;height:46px">Continue shopping</button></div>`);
     }).catch(err => { go.disabled = false; go.textContent = 'Place order'; say('Could not send – please check your internet and try again.'); });
   }
   $('g').addEventListener('click', e => { const a = e.target.closest('[data-add]'); if (a) { e.stopPropagation(); add(a.dataset.add, 1); return; } const c = e.target.closest('.card'); if (c) detail(c.dataset.id); });
@@ -148,6 +168,8 @@
   $('cartB').onclick = cartView; $('barB').onclick = cartView;
   function start(d) {
     co = d.co || {}; items = (d.shop || []).filter(i => i && i.id && i.name && +i.price > 0);
+    if (d.shopCfg) cfg = Object.assign(cfg, d.shopCfg); zone = (cfg.fees || [])[0] ? cfg.fees[0].area : '';
+    if (cfg.title) $('hT').textContent = cfg.title; if (cfg.text) $('hX').textContent = cfg.text; $('cl').hidden = cfg.open !== false;
     Object.keys(cart).forEach(id => { if (!byId(id)) delete cart[id]; });
     if (co.phone) $('ft').innerHTML = `${esc(co.name || 'FitX')} · <a href="tel:${esc(co.phone)}">${esc(co.phone)}</a> · <a href="https://wa.me/${esc(String(co.phone).replace(/\D/g, ''))}">WhatsApp</a>`;
     drawGrid(); drawBar();

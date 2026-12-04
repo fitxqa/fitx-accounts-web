@@ -234,7 +234,7 @@
     if (!cloudOn()) return;
     clearTimeout(pubTimer);
     pubTimer = setTimeout(() => {
-      const st = S(), rec = {cid: FitxCloud.cid, co: {name: st.name || '', phone: st.phone || ''}, from: BOOK.from, to: BOOK.to, closed: BOOK.closed, busy: busyMap(), areas: lastAreas, shop: shopItems()};
+      const st = S(), rec = {cid: FitxCloud.cid, co: {name: st.name || '', phone: st.phone || ''}, from: BOOK.from, to: BOOK.to, closed: BOOK.closed, busy: busyMap(), areas: lastAreas, shop: window.FitxShop ? FitxShop.items() : shopItems(), shopCfg: window.FitxShop ? FitxShop.config() : null};
       const key = JSON.stringify(rec); if (key === lastPub) return; lastPub = key;
       try { FitxCloud._fs.collection('slots').doc(FitxCloud.cid).set(Object.assign(rec, {updated: Date.now()})).catch(e => { lastPub = ''; console.warn('slots', e && e.message); }); } catch (e) {}
     }, 2500);
@@ -258,7 +258,7 @@
       db.appointments = db.appointments || [];
       q.forEach(doc => {
         const b = doc.data();
-        if (/^src=shop\b/i.test(String(b.maps || ''))) { if (shopOrder(b, doc.id)) shopN++; doc.ref.delete().catch(() => {}); return; }
+        if (/^src=shop\b/i.test(String(b.maps || ''))) { if (window.FitxShop ? FitxShop.fromBooking(b, doc.id) : shopOrder(b, doc.id)) shopN++; doc.ref.delete().catch(() => {}); return; }
         if (!db.appointments.some(a => a.bookingId === doc.id)) {
           db.appointments.push({id: uid(), number: nextAp(), status: 'requested', source: 'online', src: ((String(b.maps || '').match(/^src=([a-z0-9]+)/i) || [])[1] || ''), bookingId: doc.id, created: String(b.created || Date.now()), kind: 'home', customerId: '',
             home: {phone: String(b.phone || '').slice(0, 20), name: String(b.name || '').slice(0, 60), area: String(b.area || '').slice(0, 40), building: String(b.building || '').slice(0, 10), street: String(b.street || '').slice(0, 10), zone: String(b.zone || '').slice(0, 10), maps: String(b.maps || '').replace(/^src=\S+\s*/, '').slice(0, 200)},
@@ -269,7 +269,7 @@
         if (/^src=wabot\b/i.test(String(b.maps || ''))) mailBooking(b, doc.id);
         doc.ref.delete().catch(() => {});
       });
-      if (shopN) { save(); setTimeout(() => toast(`🛒 ${shopN} new shop order${shopN > 1 ? 's' : ''} – see Quotations (status: Shop order)`), n ? 3500 : 0); }
+      if (shopN) { save(); setTimeout(() => toast(`🛒 ${shopN} new shop order${shopN > 1 ? 's' : ''} – open Menu → Shop`), n ? 3500 : 0); }
       if (n) { save(); toast(`🛎️ ${n} new online booking${n > 1 ? 's' : ''} – open Schedule to confirm`); if (typeof state !== 'undefined' && state.tab === 'home' && !(typeof sheets !== 'undefined' && sheets.length)) render(); }
     }).catch(e => console.warn('bookings', e && e.message)).finally(() => { importing = false; });
   }
