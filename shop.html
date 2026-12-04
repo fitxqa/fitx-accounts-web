@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FitX Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--o:#ff6a00;--od:#e05d00;--ol:#fff4ec;--ink:#111318;--mu:#6b7079;--ln:#e4e6ea;--bg:#f6f7f9;--red:#c62828;--green:#1e8e4e}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:#000;color:#fff;padding:12px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px}
+  .logo{font-weight:900;font-size:22px;letter-spacing:-.5px}.logo span{color:var(--o)}
+  header small{color:#aaa;font-size:13px;border-left:1px solid #333;padding-left:12px;flex:1}
+  .cartb{position:relative;background:var(--o);color:#fff;border:0;border-radius:999px;height:38px;padding:0 14px;font:600 14px Poppins,system-ui,sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer}
+  .cartb b{background:#fff;color:var(--od);border-radius:999px;min-width:20px;height:20px;font-size:12px;display:grid;place-items:center;padding:0 5px}
+  main{max-width:1100px;margin:0 auto;padding:16px 16px 120px}
+  .hero{background:linear-gradient(120deg,#111 0%,#2a2a2a 60%,#ff6a00 160%);color:#fff;border-radius:18px;padding:18px 18px 16px;margin-bottom:14px}
+  .hero h1{font:700 21px/1.2 Poppins,system-ui,sans-serif;margin:0 0 4px}.hero p{margin:0;color:#ddd;font-size:14px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.chips span{font-size:12px;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 10px}
+  .tools{display:flex;gap:8px;margin-bottom:12px}
+  .in{width:100%;height:44px;border:1px solid var(--ln);border-radius:12px;padding:0 14px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+  .in:focus{outline:none;border-color:var(--o);box-shadow:0 0 0 3px rgba(255,106,0,.15)}
+  select.in{flex:0 0 140px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .card{background:#fff;border:1px solid var(--ln);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:box-shadow .15s}
+  .card:hover{box-shadow:0 8px 24px rgba(0,0,0,.08)}
+  .card .im{aspect-ratio:1;background:#fff;display:grid;place-items:center;border-bottom:1px solid var(--ln)}.card .im img{width:88%;height:88%;object-fit:contain}
+  .card .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card h2{font-size:14px;line-height:1.3;margin:0;font-weight:700;flex:1}
+  .card .sp{font-size:12px;color:var(--mu)}
+  .price{font:700 16px Poppins,system-ui,sans-serif;color:var(--od)}.price small{font-size:11px;color:var(--mu);font-weight:600;margin-right:2px}
+  .add{height:38px;border:0;border-radius:10px;background:var(--o);color:#fff;font:600 14px Poppins,system-ui,sans-serif;cursor:pointer}
+  .add.in-cart{background:var(--green)}
+  .empty{text-align:center;color:var(--mu);padding:40px 10px}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+  .sheet.on{display:flex}
+  .pane{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px max(18px,env(safe-area-inset-bottom))}
+  .pane .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.pane .top h3{margin:0;font:700 17px Poppins,system-ui,sans-serif}
+  .x{border:0;background:#f1f2f4;border-radius:50%;width:36px;height:36px;font-size:18px;cursor:pointer}
+  .det img{width:100%;max-height:300px;object-fit:contain;background:#fff;border-radius:14px;border:1px solid var(--ln)}
+  .det ul{margin:10px 0;padding-left:18px;color:#333;font-size:14px}.det li{margin:2px 0}
+  .qty{display:flex;align-items:center;gap:6px}.qty button{width:34px;height:34px;border-radius:10px;border:1px solid var(--ln);background:#fff;font-size:18px;cursor:pointer}.qty span{min-width:22px;text-align:center;font-weight:700}
+  .line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.line img{width:56px;height:56px;object-fit:contain;border:1px solid var(--ln);border-radius:10px;background:#fff}
+  .line .nm{flex:1;min-width:0;font-size:14px;font-weight:600}.line .nm small{display:block;color:var(--mu);font-weight:500}
+  .tot{display:flex;justify-content:space-between;font:700 17px Poppins,system-ui,sans-serif;margin:12px 0}
+  .f{margin-bottom:8px}.f label{display:block;font-size:12px;font-weight:600;color:var(--mu);margin:0 0 4px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .go{width:100%;height:50px;border:0;border-radius:14px;background:var(--o);color:#fff;font:600 16px Poppins,system-ui,sans-serif;cursor:pointer;margin-top:6px}
+  .go:disabled{opacity:.6}
+  .note{font-size:13px;color:var(--mu);margin:6px 0 0}
+  .er{color:var(--red);font-weight:600;font-size:14px;margin:6px 0;display:none}
+  .done{text-align:center;padding:26px 8px}.done .big{width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;font-size:34px;display:grid;place-items:center;margin:0 auto 10px}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--ln);padding:10px 16px max(10px,env(safe-area-inset-bottom));display:none}
+  .bar.on{display:block}.bar button{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;width:100%;height:50px;border:0;border-radius:14px;background:var(--o);color:#fff;font:600 16px Poppins,system-ui,sans-serif;padding:0 18px;cursor:pointer}
+  footer{text-align:center;color:var(--mu);font-size:13px;padding:10px}
+  a{color:var(--od);font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="logo">Fit<span>X</span></div><small>Shop · Qatar</small><button type="button" class="cartb" id="cartB" aria-label="Cart">🛒 <b id="cartN">0</b></button></header>
+<main id="m">
+  <div class="hero"><h1>WalkingPad treadmills</h1><p>Official WalkingPad / Kingsmith products. Order online – we call you to confirm, deliver and set up.</p>
+    <div class="chips"><span>🚚 Delivery across Qatar</span><span>💵 Pay on delivery</span><span>🛠️ Local service &amp; spare parts</span></div></div>
+  <div class="tools"><input class="in" id="q" type="search" placeholder="Search products…" autocomplete="off"><select class="in" id="sort"><option value="">Sort</option><option value="lo">Price: low → high</option><option value="hi">Price: high → low</option></select></div>
+  <div class="grid" id="g"><div class="empty">Loading products…</div></div>
+</main>
+<div class="bar" id="bar"><button type="button" id="barB"><span id="barT">View cart</span><span id="barP"></span></button></div>
+<div class="sheet" id="sh" role="dialog" aria-modal="true"><div class="pane" id="pn"></div></div>
+<footer id="ft"></footer>
+<script src="firebase-config.js"></script>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  const cid = (location.hash || '').replace(/^#/, '').trim() || '8EZ2NIK0OLqPiMvZft6R';
+  const SRC = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const qar = n => 'QAR ' + Number(n || 0).toLocaleString('en-US', {maximumFractionDigits: 0});
+  let items = [], co = {}, fs = null;
+  let cart = {}; try { cart = JSON.parse(localStorage.getItem('fitx_shop_cart') || '{}') || {}; } catch (e) {}
+  const keep = () => { try { localStorage.setItem('fitx_shop_cart', JSON.stringify(cart)); } catch (e) {} };
+  const byId = id => items.find(i => i.id === id);
+  const lines = () => Object.keys(cart).map(id => ({it: byId(id), q: cart[id]})).filter(l => l.it && l.q > 0);
+  const total = () => lines().reduce((t, l) => t + l.q * (+l.it.price || 0), 0);
+  const specs = it => String(it.descr || '').split(' · ').filter(Boolean);
+  function drawBar() { const n = lines().reduce((t, l) => t + l.q, 0); $('cartN').textContent = n; $('bar').classList.toggle('on', n > 0); $('barT').textContent = 'View cart (' + n + ')'; $('barP').textContent = qar(total()); }
+  function drawGrid() {
+    const q = $('q').value.trim().toLowerCase(), s = $('sort').value;
+    let list = items.filter(i => !q || (i.name + ' ' + (i.descr || '')).toLowerCase().includes(q));
+    if (s === 'lo') list = list.slice().sort((a, b) => a.price - b.price); if (s === 'hi') list = list.slice().sort((a, b) => b.price - a.price);
+    $('g').innerHTML = list.length ? list.map(i => `<div class="card" data-id="${esc(i.id)}"><div class="im">${i.photo ? `<img src="${esc(i.photo)}" alt="${esc(i.name)}" loading="lazy">` : '🏃'}</div><div class="bd"><h2>${esc(i.name)}</h2><div class="sp">${esc(specs(i).slice(0, 2).join(' · '))}</div><div class="price"><small>QAR</small>${Number(i.price).toLocaleString('en-US')}</div><button type="button" class="add${cart[i.id] ? ' in-cart' : ''}" data-add="${esc(i.id)}">${cart[i.id] ? '✓ In cart (' + cart[i.id] + ')' : 'Add to cart'}</button></div></div>`).join('')
+      : `<div class="empty">${items.length ? 'No product found.' : 'Products are not available right now. Please call us.'}</div>`;
+  }
+  const open = html => { $('pn').innerHTML = html; $('sh').classList.add('on'); $('pn').scrollTop = 0; };
+  const close = () => $('sh').classList.remove('on');
+  $('sh').addEventListener('click', e => { if (e.target === $('sh') || e.target.closest('.x')) close(); });
+  function add(id, n) { cart[id] = Math.max(0, (cart[id] || 0) + n); if (!cart[id]) delete cart[id]; keep(); drawGrid(); drawBar(); }
+  function detail(id) {
+    const i = byId(id); if (!i) return;
+    open(`<div class="top"><h3>${esc(i.name)}</h3><button type="button" class="x" aria-label="Close">✕</button></div><div class="det">${i.photo ? `<img src="${esc(i.photo)}" alt="">` : ''}<ul>${specs(i).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="tot"><span>Price</span><span>${qar(i.price)}</span></div><button type="button" class="go" data-add1="${esc(i.id)}">Add to cart</button><p class="note">Delivery and setup across Qatar · pay on delivery</p>`);
+    $('pn').querySelector('[data-add1]').onclick = () => { add(id, 1); cartView(); };
+  }
+  function cartView() {
+    const ls = lines();
+    if (!ls.length) { open(`<div class="top"><h3>Your cart</h3><button type="button" class="x" aria-label="Close">✕</button></div><div class="empty">Your cart is empty.</div>`); return; }
+    open(`<div class="top"><h3>Your cart</h3><button type="button" class="x" aria-label="Close">✕</button></div>
+      ${ls.map(l => `<div class="line"><img src="${esc(l.it.photo || '')}" alt=""><div class="nm">${esc(l.it.name)}<small>${qar(l.it.price)}</small></div><div class="qty"><button type="button" data-m="${esc(l.it.id)}" aria-label="Less">−</button><span>${l.q}</span><button type="button" data-p="${esc(l.it.id)}" aria-label="More">+</button></div></div>`).join('')}
+      <div class="tot"><span>Total</span><span>${qar(total())}</span></div>
+      <form id="of" novalidate>
+        <div class="row2"><div class="f"><label for="nm">Name</label><input class="in" id="nm" autocomplete="name" placeholder="Your name"></div><div class="f"><label for="ph">Mobile</label><input class="in" id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="5xxx xxxx"></div></div>
+        <div class="f"><label for="ad">Delivery area / address</label><input class="in" id="ad" placeholder="e.g. Al Wakra, Zone 90, Street 1012, Bldg 5"></div>
+        <div class="f"><label for="nt">Note (optional)</label><input class="in" id="nt" placeholder="Best time to call, floor, colour…"></div>
+        <div class="er" id="er" role="alert"></div>
+        <button type="submit" class="go" id="go">Place order · ${qar(total())}</button>
+        <p class="note">No payment now. We call you to confirm the order and delivery. Pay on delivery (cash, card or bank transfer).</p>
+      </form>`);
+    $('pn').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { add(b.dataset.m, -1); cartView(); });
+    $('pn').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { add(b.dataset.p, 1); cartView(); });
+    $('of').onsubmit = submit;
+  }
+  function submit(e) {
+    e.preventDefault();
+    const v = id => $(id).value.trim(), er = $('er'), say = t => { er.textContent = t; er.style.display = 'block'; };
+    if (!v('nm')) return say('Please enter your name.');
+    if (v('ph').replace(/\D/g, '').length < 8) return say('Please enter your mobile number.');
+    if (!v('ad')) return say('Please enter the delivery area or address.');
+    er.style.display = 'none';
+    const go = $('go'); go.disabled = true; go.textContent = 'Sending…';
+    const ls = lines(), oid = 'SO' + Date.now();
+    const text = ls.map(l => l.q + ' × ' + l.it.name + ' @ ' + qar(l.it.price)).join(' | ') + ' | TOTAL ' + qar(total()) + (v('nt') ? ' | Note: ' + v('nt') : '');
+    const rec = {cid, status: 'new', name: v('nm'), phone: v('ph'), area: v('ad').slice(0, 120), building: '', street: '', zone: '', maps: 'src=shop ' + oid + (SRC ? ' ' + SRC : ''),
+      machine: 'SHOP ORDER', brand: JSON.stringify(ls.map(l => [l.it.id, l.q, +l.it.price])).slice(0, 900), problem: text.slice(0, 300), date: '', time: 'Other: shop order – call to confirm delivery', photo: '', created: Date.now()};
+    const mail = fetch('https://api.emailjs.com/api/v1.0/email/send', {method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true,
+      body: JSON.stringify({service_id: 'service_uvgogjn', template_id: 'template_booking', user_id: 'BP8Mj0I-syDQntgSE', template_params: {to_email: 'booking@fitx.qa', from_name: rec.name, from_email: '', phone: rec.phone,
+        service_type: 'SHOP ORDER (fitx.qa/shop)', equipment_type: ls.map(l => l.q + ' × ' + l.it.name).join(', '), brand: 'Total ' + qar(total()), preferred_date: 'Call to confirm delivery', location: rec.area, message: text, booking_id: oid, timestamp: new Date().toLocaleString()}})}).then(r => r.ok).catch(() => false);
+    const save = fs ? fs.collection('bookings').add(rec) : Promise.reject(new Error('offline'));
+    save.catch(err => mail.then(ok => { if (!ok) throw err; })).then(() => {
+      cart = {}; keep(); drawGrid(); drawBar();
+      open(`<div class="done"><div class="big">✓</div><h3 style="font:700 19px Poppins,system-ui,sans-serif;margin:0 0 4px">Order received</h3><p>Order <b>${oid}</b> · ${esc(qar(ls.reduce((t, l) => t + l.q * l.it.price, 0)))}</p><p class="note" style="font-size:14px">We'll call you shortly to confirm delivery.${co.phone ? `<br>Questions? Call <a href="tel:${esc(co.phone)}">${esc(co.phone)}</a>` : ''}</p><button type="button" class="go x" style="border-radius:14px;width:100%;height:46px">Continue shopping</button></div>`);
+    }).catch(err => { go.disabled = false; go.textContent = 'Place order'; say('Could not send – please check your internet and try again.'); });
+  }
+  $('g').addEventListener('click', e => { const a = e.target.closest('[data-add]'); if (a) { e.stopPropagation(); add(a.dataset.add, 1); return; } const c = e.target.closest('.card'); if (c) detail(c.dataset.id); });
+  $('q').oninput = drawGrid; $('sort').onchange = drawGrid;
+  $('cartB').onclick = cartView; $('barB').onclick = cartView;
+  function start(d) {
+    co = d.co || {}; items = (d.shop || []).filter(i => i && i.id && i.name && +i.price > 0);
+    Object.keys(cart).forEach(id => { if (!byId(id)) delete cart[id]; });
+    if (co.phone) $('ft').innerHTML = `${esc(co.name || 'FitX')} · <a href="tel:${esc(co.phone)}">${esc(co.phone)}</a> · <a href="https://wa.me/${esc(String(co.phone).replace(/\D/g, ''))}">WhatsApp</a>`;
+    drawGrid(); drawBar();
+  }
+  try { firebase.initializeApp(window.FITX_FIREBASE); fs = firebase.firestore(); try { fs.settings({experimentalForceLongPolling: true}); } catch (e) {} } catch (e) {}
+  const get = (n = 0) => fs.collection('slots').doc(cid).get().catch(e => { if (n < 3) return new Promise(r => setTimeout(r, 800)).then(() => get(n + 1)); throw e; });
+  if (fs) get().then(s => start(s.exists ? s.data() : {})).catch(() => start({})); else start({});
+})();
+</script>
+</body>
+</html>

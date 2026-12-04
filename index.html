@@ -903,7 +903,7 @@ function invStatus(d) {
 }
 function quoStatus(d) {
   const st = d.status || 'Open';
-  const map = {Open: 'b-blue', Accepted: 'b-green', Declined: 'b-grey', Converted: 'b-green'};
+  const map = {Open: 'b-blue', Accepted: 'b-green', Declined: 'b-grey', Converted: 'b-green', 'Shop order': 'b-orange'};
   if (st === 'Open' && d.due && d.due < today()) return ['Expired', 'b-grey'];
   return [st, map[st] || 'b-grey'];
 }
@@ -2445,7 +2445,7 @@ function viewDoc(id) {
     const pay = el.querySelector('#aPay'); if (pay) pay.onclick = () => recordPayment(d, reopen);
     const conv = el.querySelector('#aConv'); if (conv) conv.onclick = () => { closeSheet(() => editDoc('INV', null, d)); };
     const qst = el.querySelector('#aQst'); if (qst) qst.onclick = () => {
-      openSheet('Quotation status', `<div class="list">${['Open', 'Accepted', 'Declined'].map(s => `<button type="button" class="item" data-s="${s}"><div class="main"><div class="t">${s}</div></div>${(d.status || 'Open') === s ? '<span class="badge b-orange">Current</span>' : ''}</button>`).join('')}</div>`, e2 => {
+      openSheet('Quotation status', `<div class="list">${['Open', 'Shop order', 'Accepted', 'Declined'].map(s => `<button type="button" class="item" data-s="${s}"><div class="main"><div class="t">${s}</div></div>${(d.status || 'Open') === s ? '<span class="badge b-orange">Current</span>' : ''}</button>`).join('')}</div>`, e2 => {
         e2.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { d.status = b.dataset.s; save(); closeSheet(reopen); });
       });
     };

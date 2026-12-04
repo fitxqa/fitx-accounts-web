@@ -215,11 +215,26 @@
     return out;
   }
   let pubTimer = null, lastPub = '';
+  /* ---------- online shop (fitx.qa/shop): products in the WalkingPad group (or ticked "Show in shop") with a price ---------- */
+  const inShop = i => i && !i.service && num(i.price) > 0 && (i.shop === true || (i.shop !== false && /walkingpad/i.test(i.category || i.cat || '')));
+  const shopItems = () => (db.items || []).filter(inShop).map(i => ({id: i.id, name: i.name, price: num(i.price), photo: /^https:\/\//.test(i.photo || '') ? i.photo : '', descr: String(i.descr || '').slice(0, 300)})).sort((a, b) => a.price - b.price).slice(0, 200);
+  function shopOrder(b, id) {
+    let rows = []; try { rows = JSON.parse(b.brand || '[]'); } catch (e) {}
+    const lines = rows.map(([iid, q, pr]) => { const it = (db.items || []).find(x => x.id === iid) || {}; return {kind: 'part', itemId: it.id || '', desc: it.name || String(iid), qty: num(q) || 1, price: num(pr) || num(it.price), cost: num(it.cost)}; }).filter(l => l.desc);
+    if (!lines.length) lines.push({kind: 'part', desc: String(b.problem || 'Shop order'), qty: 1, price: 0});
+    const oid = (String(b.maps || '').match(/^src=shop\s+(\S+)/) || [])[1] || id;
+    if ((db.docs || []).some(d => d.shopId === oid)) return false;
+    const hc = window.FitxWO && FitxWO.homeAccount ? FitxWO.homeAccount() : null;
+    const note = String(b.problem || '').split(' | ').filter(x => /^Note:/.test(x)).join(' ');
+    const d = {id: uid(), type: 'QUO', number: nextNumber('QUO'), customerId: hc ? hc.id : '', date: today(), due: today(), lines, discount: 0, notes: 'Online shop order ' + oid + (note ? ' – ' + note.replace(/^Note:\s*/, '') : '') + '\nPay on delivery.', subject: 'Online shop order', jobType: 'Sale', status: 'Shop order', shopId: oid,
+      walkin: {name: String(b.name || '').slice(0, 60), phone: String(b.phone || '').slice(0, 20), building: '', street: '', zone: '', area: String(b.area || '').slice(0, 120), maps: ''}};
+    bumpNumber('QUO'); db.docs.push(d); return true;
+  }
   function publishSlots() {
     if (!cloudOn()) return;
     clearTimeout(pubTimer);
     pubTimer = setTimeout(() => {
-      const st = S(), rec = {cid: FitxCloud.cid, co: {name: st.name || '', phone: st.phone || ''}, from: BOOK.from, to: BOOK.to, closed: BOOK.closed, busy: busyMap(), areas: lastAreas};
+      const st = S(), rec = {cid: FitxCloud.cid, co: {name: st.name || '', phone: st.phone || ''}, from: BOOK.from, to: BOOK.to, closed: BOOK.closed, busy: busyMap(), areas: lastAreas, shop: shopItems()};
       const key = JSON.stringify(rec); if (key === lastPub) return; lastPub = key;
       try { FitxCloud._fs.collection('slots').doc(FitxCloud.cid).set(Object.assign(rec, {updated: Date.now()})).catch(e => { lastPub = ''; console.warn('slots', e && e.message); }); } catch (e) {}
     }, 2500);
@@ -239,10 +254,11 @@
     if (!cloudOn() || importing) return;
     importing = true;
     FitxCloud._fs.collection('bookings').where('cid', '==', FitxCloud.cid).get().then(q => {
-      let n = 0;
+      let n = 0, shopN = 0;
       db.appointments = db.appointments || [];
       q.forEach(doc => {
         const b = doc.data();
+        if (/^src=shop\b/i.test(String(b.maps || ''))) { if (shopOrder(b, doc.id)) shopN++; doc.ref.delete().catch(() => {}); return; }
         if (!db.appointments.some(a => a.bookingId === doc.id)) {
           db.appointments.push({id: uid(), number: nextAp(), status: 'requested', source: 'online', src: ((String(b.maps || '').match(/^src=([a-z0-9]+)/i) || [])[1] || ''), bookingId: doc.id, created: String(b.created || Date.now()), kind: 'home', customerId: '',
             home: {phone: String(b.phone || '').slice(0, 20), name: String(b.name || '').slice(0, 60), area: String(b.area || '').slice(0, 40), building: String(b.building || '').slice(0, 10), street: String(b.street || '').slice(0, 10), zone: String(b.zone || '').slice(0, 10), maps: String(b.maps || '').replace(/^src=\S+\s*/, '').slice(0, 200)},
@@ -253,6 +269,7 @@
         if (/^src=wabot\b/i.test(String(b.maps || ''))) mailBooking(b, doc.id);
         doc.ref.delete().catch(() => {});
       });
+      if (shopN) { save(); setTimeout(() => toast(`🛒 ${shopN} new shop order${shopN > 1 ? 's' : ''} – see Quotations (status: Shop order)`), n ? 3500 : 0); }
       if (n) { save(); toast(`🛎️ ${n} new online booking${n > 1 ? 's' : ''} – open Schedule to confirm`); if (typeof state !== 'undefined' && state.tab === 'home' && !(typeof sheets !== 'undefined' && sheets.length)) render(); }
     }).catch(e => console.warn('bookings', e && e.message)).finally(() => { importing = false; });
   }

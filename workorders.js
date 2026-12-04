@@ -646,6 +646,6 @@
     document.getElementById('mWO').onclick = listWO; document.getElementById('mAMC').onclick = listAMC;
   };
 
-  window.FitxWO = {list: listWO, edit: editWO, view: viewWO, html: woHTML, makeInvoice};
+  window.FitxWO = {list: listWO, edit: editWO, view: viewWO, html: woHTML, makeInvoice, homeAccount};
   window.FitxAMC = {list: listAMC, edit: editAMC, view: viewAMC, html: amcHTML, installments, visitPlan};
 })();
