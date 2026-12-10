@@ -1,7 +1,7 @@
 {
- "code": 229,
- "name": "1.0.229",
- "size": 4371332,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts.apk?v=229",
- "notes": "\u2728 AI bar in the quotation & invoice editor: type or say a correction (belt 500, remove line 3, 10% discount) \u2013 the lines update and glow, Undo anytime. Nothing is saved until you press Save."
+ "code": 230,
+ "name": "1.0.230",
+ "size": 4372036,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.230.apk",
+ "notes": "Fixes the update banner coming back after updating."
 }
