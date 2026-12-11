@@ -3,5 +3,5 @@
  "name": "1.0.230",
  "size": 4372036,
  "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.230.apk",
- "notes": "Fixes the update banner coming back after updating."
+ "notes": "Booking page: 3 time blocks with 4 visits each, Arabic names, new logo and location fix."
 }
