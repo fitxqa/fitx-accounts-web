@@ -1,7 +1,7 @@
 {
- "code": 235,
- "name": "1.0.235",
- "size": 4412403,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.235.apk",
- "notes": "Cleaner part / brand / machine suggestion list \u2013 no more see-through overlap on Android."
+ "code": 236,
+ "name": "1.0.236",
+ "size": 4412423,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.236.apk",
+ "notes": "Fixes the squashed customer box and the black strip in the invoice / quote editor."
 }
