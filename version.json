@@ -1,7 +1,7 @@
 {
- "code": 236,
- "name": "1.0.236",
- "size": 4412423,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.236.apk",
- "notes": "Fixes the squashed customer box and the black strip in the invoice / quote editor."
+ "code": 237,
+ "name": "1.0.237",
+ "size": 4412503,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.237.apk",
+ "notes": "AI assistant layout fix on computer and phone."
 }
