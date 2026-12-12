@@ -1,7 +1,7 @@
 {
- "code": 232,
- "name": "1.0.232",
- "size": 4409590,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.232.apk",
- "notes": "Booking page: 3 time blocks with 4 visits each, Arabic names, new logo and location fix."
+ "code": 235,
+ "name": "1.0.235",
+ "size": 4412403,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.235.apk",
+ "notes": "Cleaner part / brand / machine suggestion list \u2013 no more see-through overlap on Android."
 }
