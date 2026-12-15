@@ -1,7 +1,7 @@
 {
- "code": 243,
- "name": "1.0.243",
- "size": 4425066,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.243.apk",
- "notes": "Fixes faded / squeezed sub-item rows on quotations and invoices (FitX Pro design)."
+ "code": 244,
+ "name": "1.0.244",
+ "size": 4431328,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.244.apk",
+ "notes": "\u2728 AI bar on every voucher: bills, expenses, Payment In/Out, purchase orders, returns, journals, cheques, work orders."
 }
