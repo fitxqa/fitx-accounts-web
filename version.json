@@ -1,7 +1,7 @@
 {
- "code": 242,
- "name": "1.0.242",
- "size": 4425058,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.242.apk",
- "notes": "Printing: white pages (no grey area) and no nearly-empty last page."
+ "code": 243,
+ "name": "1.0.243",
+ "size": 4425066,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.243.apk",
+ "notes": "Fixes faded / squeezed sub-item rows on quotations and invoices (FitX Pro design)."
 }
