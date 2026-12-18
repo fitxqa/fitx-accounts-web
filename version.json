@@ -1,7 +1,7 @@
 {
- "code": 249,
- "name": "1.0.249",
- "size": 4752543,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.249.apk",
- "notes": "Smaller Menu tiles \u2013 more on each row, less scrolling"
+ "code": 250,
+ "name": "1.0.250",
+ "size": 4752643,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.250.apk",
+ "notes": "Tablet fixes: Sales and Bills lists fit the screen sideways"
 }
