@@ -1,7 +1,7 @@
 {
- "code": 246,
- "name": "1.0.246",
- "size": 4574897,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.246.apk",
- "notes": "Same clean font (Inter, with Cairo for Arabic) on phone, computer, print and PDF"
+ "code": 247,
+ "name": "1.0.247",
+ "size": 4752051,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.247.apk",
+ "notes": "New: Gym layout planner (Menu \u2192 Sales \u2192 Gym layout) with AI planner, 3D view, PDF and quotation from layout"
 }
