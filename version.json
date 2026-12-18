@@ -1,7 +1,7 @@
 {
- "code": 250,
- "name": "1.0.250",
- "size": 4752643,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.250.apk",
- "notes": "Tablet fixes: Sales and Bills lists fit the screen sideways"
+ "code": 251,
+ "name": "1.0.251",
+ "size": 4752099,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.251.apk",
+ "notes": "Tablets back to the side-menu layout"
 }
