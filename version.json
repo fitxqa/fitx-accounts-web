@@ -1,7 +1,7 @@
 {
- "code": 248,
- "name": "1.0.248",
- "size": 4752519,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.248.apk",
- "notes": "Tablets now use the phone layout (big tiles, bottom tabs), sized for every tablet"
+ "code": 249,
+ "name": "1.0.249",
+ "size": 4752543,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.249.apk",
+ "notes": "Smaller Menu tiles \u2013 more on each row, less scrolling"
 }
