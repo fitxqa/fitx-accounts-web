@@ -1,7 +1,7 @@
 {
- "code": 256,
- "name": "1.0.256",
- "size": 4772271,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.256.apk",
- "notes": "Fix: company documents & gym layouts kept after update \u00b7 AI reads document name & expiry"
+ "code": 257,
+ "name": "1.0.257",
+ "size": 4772819,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.257.apk",
+ "notes": "General ledger shows brought forward & running balance \u00b7 no Copy/Share popup on tiles"
 }
