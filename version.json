@@ -1,7 +1,7 @@
 {
- "code": 262,
- "name": "1.0.262",
- "size": 4793395,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.262.apk",
- "notes": "New invoice & quotation layout (FitX Pro 2), templates, standard format, quote & invoice check"
+ "code": 263,
+ "name": "1.0.263",
+ "size": 4793555,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.263.apk",
+ "notes": "Fix: new invoice layout readable on phone screens"
 }
