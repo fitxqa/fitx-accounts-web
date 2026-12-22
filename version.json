@@ -1,7 +1,7 @@
 {
- "code": 255,
- "name": "1.0.255",
- "size": 4770227,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.255.apk",
- "notes": "Company documents: send email straight from the app"
+ "code": 256,
+ "name": "1.0.256",
+ "size": 4772271,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.256.apk",
+ "notes": "Fix: company documents & gym layouts kept after update \u00b7 AI reads document name & expiry"
 }
