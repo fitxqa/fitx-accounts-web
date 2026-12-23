@@ -1,7 +1,7 @@
 {
- "code": 263,
- "name": "1.0.263",
- "size": 4793555,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.263.apk",
- "notes": "Fix: new invoice layout readable on phone screens"
+ "code": 264,
+ "name": "1.0.264",
+ "size": 4793571,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.264.apk",
+ "notes": "Invoices & quotations back to your previous format"
 }
