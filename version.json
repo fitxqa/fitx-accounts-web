@@ -1,7 +1,7 @@
 {
- "code": 269,
- "name": "1.0.269",
- "size": 4798611,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.269.apk",
- "notes": "Statement table now fits the phone screen"
+ "code": 270,
+ "name": "1.0.270",
+ "size": 4799851,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.270.apk",
+ "notes": "SkipCash payment link from the statement; statement tables fit the phone"
 }
