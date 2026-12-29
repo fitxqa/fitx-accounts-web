@@ -1,7 +1,7 @@
 {
- "code": 283,
- "name": "1.0.283",
- "size": 4814474,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.283.apk",
- "notes": "All drop-down lists are now searchable"
+ "code": 284,
+ "name": "1.0.284",
+ "size": 4814494,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.284.apk",
+ "notes": "Simpler totals on quotations and invoices"
 }
