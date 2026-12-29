@@ -1,7 +1,7 @@
 {
- "code": 282,
- "name": "1.0.282",
- "size": 4810853,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.282.apk",
- "notes": "Gym layout AI reads long equipment lists from photo / PDF"
+ "code": 283,
+ "name": "1.0.283",
+ "size": 4814474,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.283.apk",
+ "notes": "All drop-down lists are now searchable"
 }
