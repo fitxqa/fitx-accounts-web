@@ -1,7 +1,7 @@
 {
- "code": 284,
- "name": "1.0.284",
- "size": 4814494,
- "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.284.apk",
- "notes": "Simpler totals on quotations and invoices"
+ "code": 286,
+ "name": "1.0.286",
+ "size": 4815962,
+ "apk": "https://fitxqa.github.io/fitx-accounts-web/download/FitX-Accounts-v1.0.286.apk",
+ "notes": "Undo / redo AI changes; better product search"
 }
